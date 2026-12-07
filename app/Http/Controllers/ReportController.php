@@ -517,6 +517,13 @@ class ReportController extends Controller
 
         $pdf->save('/pdfs/' . $filename, 'public');
         $path = Storage::disk('public')->path('/pdfs/' . $filename);
+        // The public disk has 'throw' => false, so a failed write returns
+        // false silently and response()->download() then 500s on the missing
+        // file. Fail loudly here instead, with the path, so the cause is
+        // visible in the log instead of a cryptic download error.
+        if (!file_exists($path)) {
+            throw new \RuntimeException('PDF could not be written to ' . $path . '; check that public/uploads/pdfs is writable by the web server user.');
+        }
         // return view('reports.pdf', $data); 
         return $path;
     }
