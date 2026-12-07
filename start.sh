@@ -10,6 +10,9 @@ set -e
 # nginx logs to /var/log/nginx/error.log before the config is read, so the
 # directory must exist or nginx fails at startup.
 mkdir -p /var/log/nginx
+# Laravel needs these storage directories to exist (sessions, compiled
+# views, cache, logs), even when the repo only carries .gitignore files.
+mkdir -p /app/storage/framework/sessions /app/storage/framework/views /app/storage/framework/cache /app/storage/logs
 env -u NIXPACKS_PHP_FALLBACK_PATH node /assets/scripts/prestart.mjs /assets/nginx.template.conf /nginx.conf
 php-fpm -y /assets/php-fpm.conf &
 exec nginx -c /nginx.conf
