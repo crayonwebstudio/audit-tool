@@ -2,52 +2,20 @@
 
 namespace App\Rules;
 
-use Illuminate\Contracts\Validation\Rule;
+use Closure;
+use Illuminate\Contracts\Validation\ValidationRule;
 
-class ValidateKeywordsCountRule implements Rule
+class ValidateKeywordsCountRule implements ValidationRule
 {
     /**
-     * The input attribute
+     * Run the validation rule.
      *
-     * @var
+     * @param  \Closure(string): \Illuminate\Translation\PotentiallyTranslatedString  $fail
      */
-    private $attribute;
-
-    /**
-     * Create a new rule instance.
-     *
-     * @return void
-     */
-    public function __construct()
+    public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        //
-    }
-
-    /**
-     * Determine if the validation rule passes.
-     *
-     * @param  string  $attribute
-     * @param  mixed  $value
-     * @return bool
-     */
-    public function passes($attribute, $value)
-    {
-        $this->attribute = $attribute;
-
         if (count(preg_split('/\n|\r/', $value, -1, PREG_SPLIT_NO_EMPTY)) > config('settings.ke_keywords')) {
-            return false;
+            $fail(__('The number of keywords must not exceed :value.', ['value' => config('settings.ke_keywords')]));
         }
-
-        return true;
-    }
-
-    /**
-     * Get the validation error message.
-     *
-     * @return string
-     */
-    public function message()
-    {
-        return __('The number of :attribute must not exceed :value.', ['attribute' => $this->attribute, 'value' => config('settings.ke_keywords')]);
     }
 }

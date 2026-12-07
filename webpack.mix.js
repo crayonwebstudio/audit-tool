@@ -16,6 +16,7 @@ mix
     .scripts([
         'node_modules/jquery/dist/jquery.min.js',
         'node_modules/bootstrap/dist/js/bootstrap.bundle.js',
+        'node_modules/bs-custom-file-input/dist/bs-custom-file-input.js',
         'node_modules/clipboard/dist/clipboard.min.js',
         'resources/js/functions.js',
     ], 'public/js/app.js')

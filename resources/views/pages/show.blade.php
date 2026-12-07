@@ -12,7 +12,7 @@
         <div class="text-center">
             <h1 class="h2 mb-3 d-inline-block">{{ __($page->name) }}</h1>
             <div class="m-auto">
-                <p class="text-muted font-weight-normal font-size-lg mb-0">{{ __('Updated at') }}: {{ $page->updated_at->tz(Auth::user()->timezone ?? config('app.timezone'))->format(__('Y-m-d')) }}.</p>
+                <p class="text-muted font-weight-normal font-size-lg mb-0">{{ __('Updated at') }}: {{ $page->updated_at->tz(Auth::user()->timezone ?? config('settings.timezone'))->format(__('Y-m-d')) }}.</p>
             </div>
         </div>
 

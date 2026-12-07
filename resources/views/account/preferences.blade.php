@@ -40,11 +40,36 @@
                         {{ __('By branding a report, your information will show up when someone prints, or saves as PDF a report.') }}
                     </div>
 
-                    <div class="form-group">
-                        <label for="i-brand-logo">{{ __('Logo') }}</label>
-                        <input type="text" name="brand_logo" id="i-brand-logo" class="form-control{{ $errors->has('brand_logo') ? ' is-invalid' : '' }}" value="{{ old('brand_logo') ?? (Auth::user()->brand->logo ?? null) }}" placeholder="https://example.com/image.png">
+                    <div class="form-row form-group">
+                        <div class="col-12"><label for="i-brand-logo">{{ __('Logo') }}</label></div>
+                        <div class="col">
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text py-1 px-2"><img src="{{ Auth::user()->brandLogoUrl }}" class="max-height-6.5"></span>
+                                </div>
+                                <div class="custom-file">
+                                    <input type="file" name="brand_logo" id="i-brand-logo" class="custom-file-input{{ $errors->has('brand_logo') ? ' is-invalid' : '' }} cursor-pointer" accept="{{ config('settings.user_avatar_format') }}">
+                                    <label class="custom-file-label" for="i-brand-logo" data-browse="{{ __('Browse') }}">{{ __('Choose file') }}</label>
+                                </div>
+                            </div>
+                        </div>
+                        @if (Auth::user()->avatar)
+                            <div class="col-auto">
+                                <div class="btn-group-toggle input-group-prepend" data-toggle="buttons">
+                                    <label class="btn btn-outline-danger">
+                                        <input type="checkbox" name="remove_brand_logo" value="1" data-disable-input="i-brand-logo"> {{ __('Remove') }}
+                                    </label>
+                                </div>
+                                @if ($errors->has('remove_brand_logo'))
+                                    <span class="invalid-feedback d-block" role="alert">
+                                        <strong>{{ $errors->first('remove_brand_logo') }}</strong>
+                                    </span>
+                                @endif
+                            </div>
+                        @endif
+
                         @if ($errors->has('brand_logo'))
-                            <span class="invalid-feedback" role="alert">
+                            <span class="invalid-feedback d-block" role="alert">
                                 <strong>{{ $errors->first('brand_logo') }}</strong>
                             </span>
                         @endif
@@ -52,7 +77,7 @@
 
                     <div class="form-group">
                         <label for="i-brand-name">{{ __('Name') }}</label>
-                        <input type="text" name="brand_name" id="i-brand-name" class="form-control{{ $errors->has('brand_name') ? ' is-invalid' : '' }}" value="{{ old('brand_name') ?? (Auth::user()->brand->name ?? null) }}">
+                        <input type="text" name="brand_name" id="i-brand-name" class="form-control{{ $errors->has('brand_name') ? ' is-invalid' : '' }}" value="{{ old('brand_name') ?? (Auth::user()->brand_information->name ?? null) }}">
                         @if ($errors->has('brand_name'))
                             <span class="invalid-feedback" role="alert">
                                 <strong>{{ $errors->first('brand_name') }}</strong>
@@ -62,7 +87,7 @@
 
                     <div class="form-group">
                         <label for="i-brand-url">{{ __('URL') }}</label>
-                        <input type="text" name="brand_url" id="i-brand-url" class="form-control{{ $errors->has('brand_url') ? ' is-invalid' : '' }}" value="{{ old('brand_url') ?? (Auth::user()->brand->url ?? null) }}" placeholder="https://example.com">
+                        <input type="text" name="brand_url" id="i-brand-url" class="form-control{{ $errors->has('brand_url') ? ' is-invalid' : '' }}" value="{{ old('brand_url') ?? (Auth::user()->brand_information->url ?? null) }}" placeholder="https://example.com">
                         @if ($errors->has('brand_url'))
                             <span class="invalid-feedback" role="alert">
                                 <strong>{{ $errors->first('brand_url') }}</strong>
@@ -72,7 +97,7 @@
 
                     <div class="form-group">
                         <label for="i-brand-email">{{ __('Email') }}</label>
-                        <input type="text" name="brand_email" id="i-brand-email" class="form-control{{ $errors->has('brand_email') ? ' is-invalid' : '' }}" value="{{ old('brand_email') ?? (Auth::user()->brand->email ?? null) }}">
+                        <input type="text" name="brand_email" id="i-brand-email" class="form-control{{ $errors->has('brand_email') ? ' is-invalid' : '' }}" value="{{ old('brand_email') ?? (Auth::user()->brand_information->email ?? null) }}">
                         @if ($errors->has('brand_email'))
                             <span class="invalid-feedback" role="alert">
                                 <strong>{{ $errors->first('brand_email') }}</strong>
@@ -82,7 +107,7 @@
 
                     <div class="form-group">
                         <label for="i-brand-phone">{{ __('Phone') }}</label>
-                        <input type="text" name="brand_phone" id="i-brand-phone" class="form-control{{ $errors->has('brand_phone') ? ' is-invalid' : '' }}" value="{{ old('brand_phone') ?? (Auth::user()->brand->phone ?? null) }}">
+                        <input type="text" name="brand_phone" id="i-brand-phone" class="form-control{{ $errors->has('brand_phone') ? ' is-invalid' : '' }}" value="{{ old('brand_phone') ?? (Auth::user()->brand_information->phone ?? null) }}">
                         @if ($errors->has('brand_phone'))
                             <span class="invalid-feedback" role="alert">
                                 <strong>{{ $errors->first('brand_phone') }}</strong>

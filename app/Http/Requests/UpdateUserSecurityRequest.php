@@ -26,7 +26,7 @@ class UpdateUserSecurityRequest extends FormRequest
     {
         return [
             'tfa' => ['sometimes', 'integer', 'between:0,1'],
-            'current_password' => ['required', 'required_with:password', 'string', 'min:6', 'max:128', new ValidateUserPasswordRule($this->user()->password)],
+            'current_password' => ['nullable', 'required_with:password', 'string', 'min:6', 'max:128', new ValidateUserPasswordRule($this->user()->password)],
             'password' => ['nullable', 'required_with:current_password', 'string', 'min:6', 'max:128', 'confirmed']
         ];
     }

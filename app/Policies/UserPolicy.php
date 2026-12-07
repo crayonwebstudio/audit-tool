@@ -98,9 +98,9 @@ class UserPolicy
      * @param User $user
      * @return bool
      */
-    public function dataExport(User $user)
+    public function dataExport(User $user): bool
     {
-        return null;
+        return $user->active_plan->features->data_export == 1;
     }
 
     /**
@@ -109,11 +109,21 @@ class UserPolicy
      * @param User $user
      * @return bool
      */
-    public function api(User $user)
+    public function api(User $user): bool
     {
-        return null;
+        return $user->active_plan->features->api == 1;
     }
 
+    /**
+     * Determine whether the user can use the Research Tools.
+     *
+     * @param ?User $user
+     * @return bool
+     */
+    public function tools(?User $user)
+    {
+        return !$user || $user->active_plan->features->tools;
+    }
 
     /**
      * Determine whether the user can brand Reports.
@@ -121,9 +131,9 @@ class UserPolicy
      * @param User $user
      * @return bool
      */
-    public function brandReports(User $user)
+    public function brandReports(User $user): bool
     {
-        return true;
+        return $user->active_plan->features->branded_reports == 1;
     }
 
     /**
@@ -132,8 +142,8 @@ class UserPolicy
      * @param User $user
      * @return bool
      */
-    public function whiteLabelReports(User $user)
+    public function whiteLabelReports(User $user): bool
     {
-        return true;
+        return $user->active_plan->features->white_label_reports == 1;
     }
 }

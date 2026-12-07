@@ -90,6 +90,18 @@
                                             </div>
                                         </form>
                                     </div>
+                                    <div class="col-auto d-none" id="bulk-actions-container">
+                                        <div class="btn-group" role="group" aria-label="{{ __('Bulk actions') }}">
+                                            <button type="button" class="btn btn-sm btn-outline-primary d-flex align-items-center" data-toggle="dropdown" aria-expanded="false" id="bulk-dropdown">{{ __('Actions') }} @include('icons.expand-more', ['class' => 'fill-current width-3 height-3 ' . (__('lang_dir') == 'rtl' ? 'mr-2' : 'ml-2')])</button>
+                                            <div class="dropdown-menu {{ (__('lang_dir') == 'rtl' ? 'dropdown-menu' : 'dropdown-menu-right') }} border-0 shadow">
+                                                <a class="dropdown-item text-danger d-flex align-items-center" href="#" data-toggle="modal" data-target="#modal" data-action="{{ route('projects.destroy', 0) }}" data-action-original="{{ route('projects.destroy', 'id') }}" data-button-class="btn btn-danger position-relative" data-button-name="bulk" data-title="{{ __('Delete') }}" data-text="{{ __('Are you sure you want to delete :count records?', ['count' => 0]) }}" data-text-original="{{ __('Are you sure you want to delete :count records?', ['count' => 0]) }}" id="bulk-delete">@include('icons.delete', ['class' => 'fill-current width-4 height-4 '.(__('lang_dir') == 'rtl' ? 'ml-3' : 'mr-3')]) {{ __('Delete') }}</a>
+                                            </div>
+                                            <button type="button" class="btn btn-sm btn-outline-primary d-flex align-items-center" data-tooltip="true" title="{{ __('Close') }}" id="bulk-close">@include('icons.close', ['class' => 'fill-current width-4 height-4'])&#8203;</button>
+                                        </div>
+                                    </div>
+                                    <div class="col-auto" id="bulk-open-container">
+                                        <button class="btn btn-sm btn-outline-primary d-flex align-items-center" data-tooltip="true" title="{{ __('Bulk actions') }}" id="bulk-open">@include('icons.list', ['class' => 'fill-current width-4 height-4'])&#8203;</button>
+                                    </div>
                                     <div class="col-auto">
                                         <button type="button" class="btn btn-sm btn-outline-primary d-flex align-items-center" data-toggle="modal" data-target="#export-modal" data-tooltip="true" title="{{ __('Export') }}">@include('icons.export', ['class' => 'fill-current width-4 height-4'])&#8203;</button>
                                     </div>
@@ -106,30 +118,40 @@
                         @else
                             <div class="list-group list-group-flush my-n3">
                                 <div class="list-group-item px-0 text-muted">
-                                    <div class="row align-items-center">
-                                        <div class="col">
-                                            <div class="row align-items-center">
-                                                <div class="col-12 col-md-8 col-lg-6 d-block text-truncate">
-                                                    {{ __('Name') }}
-                                                </div>
-
-                                                <div class="col-md-4 col-lg-2 d-none d-md-block text-truncate">
-                                                    {{ __('Result') }}
-                                                </div>
-
-                                                <div class="col-lg-2 d-none d-lg-block text-truncate">
-                                                    {{ __('Reports') }}
-                                                </div>
-
-                                                <div class="col-lg-2 d-none d-lg-block text-truncate">
-                                                    {{ __('Created at') }}
-                                                </div>
+                                    <div class="row">
+                                        <div class="d-none col-auto align-items-center" data-bulk-checkbox-column>
+                                            <div class="custom-control custom-checkbox" data-bulk-check>
+                                                <input type="checkbox" class="custom-control-input" id="bulk-check-all" value="true">
+                                                <label class="custom-control-label user-select-none" for="bulk-check-all"></label>
                                             </div>
                                         </div>
-                                        <div class="col-auto">
-                                            <div class="form-row">
+                                        <div class="col">
+                                            <div class="row align-items-center">
                                                 <div class="col">
-                                                    <div class="invisible btn d-flex align-items-center btn-sm text-primary">@include('icons.more-horiz', ['class' => 'fill-current width-4 height-4'])&#8203;</div>
+                                                    <div class="row align-items-center">
+                                                        <div class="col-12 col-md-8 col-lg-6 d-block text-truncate">
+                                                            {{ __('Name') }}
+                                                        </div>
+
+                                                        <div class="col-md-4 col-lg-2 d-none d-md-block text-truncate">
+                                                            {{ __('Score') }}
+                                                        </div>
+
+                                                        <div class="col-lg-2 d-none d-lg-block text-truncate">
+                                                            {{ __('Reports') }}
+                                                        </div>
+
+                                                        <div class="col-lg-2 d-none d-lg-block text-truncate">
+                                                            {{ __('Created at') }}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="col-auto">
+                                                    <div class="form-row">
+                                                        <div class="col">
+                                                            <div class="invisible btn d-flex align-items-center btn-sm text-primary">@include('icons.more-horiz', ['class' => 'fill-current width-4 height-4'])&#8203;</div>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -138,34 +160,44 @@
 
                                 @foreach($projects as $project)
                                     <div class="list-group-item px-0">
-                                        <div class="row align-items-center">
-                                            <div class="col text-truncate">
-                                                <div class="row">
-                                                    <div class="col-12 col-md-8 col-lg-6 d-flex">
-                                                        <div class="d-flex align-items-center text-truncate">
-                                                            <img src="{{ favicon($project->project) }}" rel="noreferrer" class="width-4 height-4 {{ (__('lang_dir') == 'rtl' ? 'ml-3' : 'mr-3') }}">
-
-                                                            <a href="{{ route('reports', ['project' => $project->project]) }}" dir="ltr" class="text-truncate">{{ $project->project }}</a>
-                                                        </div>
-                                                    </div>
-
-                                                    <div class="d-none d-md-flex align-items-center col-md-4 col-lg-2">
-                                                        <a href="{{ route('reports', ['project' => $project->project]) }}" class="badge {{ (($project->result / $project->reports) > 79 ? 'badge-success' : (($project->result / $project->reports) > 49 ? 'badge-warning' : 'badge-danger')) }} text-truncate">{{ (($project->result / $project->reports) > 79 ? __('Good') : (($project->result / $project->reports) > 49 ? __('Decent') : __('Bad'))) }}</a>
-                                                    </div>
-
-                                                    <div class="col-lg-2 d-none d-lg-block text-truncate">
-                                                        <a href="{{ route('reports', ['project' => $project->project]) }}" class="text-dark text-truncate">{{ number_format($project->reports, 0, __('.'), __(',')) }}</a>
-                                                    </div>
-
-                                                    <div class="d-none d-lg-flex col-lg-2 text-truncate">
-                                                        <span class="text-truncate" data-tooltip="true" title="{{ $project->created_at->tz(Auth::user()->timezone ?? config('app.timezone'))->format(__('Y-m-d') . ' H:i:s') }}">{{ $project->created_at->diffForHumans() }}</span>
-                                                    </div>
+                                        <div class="row">
+                                            <div class="d-none col-auto align-items-center" data-bulk-checkbox-column>
+                                                <div class="custom-control custom-checkbox" data-bulk-check>
+                                                    <input type="checkbox" class="custom-control-input" id="bulk-check-{{ $project->name }}" name="bulk[]" value="{{ $project->name }}" data-bulk-checkbox>
+                                                    <label class="custom-control-label user-select-none" for="bulk-check-{{ $project->name }}"></label>
                                                 </div>
                                             </div>
-                                            <div class="col-auto d-flex">
-                                                <div class="form-row">
-                                                    <div class="col">
-                                                        @include('projects.partials.menu')
+                                            <div class="col">
+                                                <div class="row align-items-center">
+                                                    <div class="col text-truncate">
+                                                        <div class="row">
+                                                            <div class="col-12 col-md-8 col-lg-6 d-flex">
+                                                                <div class="d-flex align-items-center text-truncate">
+                                                                    <img src="{{ favicon($project->name) }}" rel="noreferrer" class="width-4 height-4 {{ (__('lang_dir') == 'rtl' ? 'ml-3' : 'mr-3') }}">
+
+                                                                    <a href="{{ route('reports', ['project' => $project->name]) }}" dir="ltr" class="text-truncate">{{ $project->name }}</a>
+                                                                </div>
+                                                            </div>
+
+                                                            <div class="d-none d-md-flex align-items-center col-md-4 col-lg-2">
+                                                                <a href="{{ route('reports', ['project' => $project->name]) }}" class="badge {{ (($project->score / $project->reports) > 79 ? 'badge-success' : (($project->score / $project->reports) > 49 ? 'badge-warning' : 'badge-danger')) }} text-truncate">{{ (($project->score / $project->reports) > 79 ? __('Good') : (($project->score / $project->reports) > 49 ? __('Decent') : __('Bad'))) }}</a>
+                                                            </div>
+
+                                                            <div class="col-lg-2 d-none d-lg-block text-truncate">
+                                                                <a href="{{ route('reports', ['project' => $project->name]) }}" class="text-dark text-truncate">{{ number_format($project->reports, 0, __('.'), __(',')) }}</a>
+                                                            </div>
+
+                                                            <div class="d-none d-lg-flex col-lg-2 text-truncate">
+                                                                <span class="text-truncate" data-tooltip="true" title="{{ $project->created_at->tz(Auth::user()->timezone ?? config('settings.timezone'))->format(__('Y-m-d') . ' H:i:s') }}">{{ $project->created_at->diffForHumans() }}</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-auto d-flex">
+                                                        <div class="form-row">
+                                                            <div class="col">
+                                                                @include('projects.partials.menu')
+                                                            </div>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
@@ -206,7 +238,11 @@
                 @can('dataExport', ['App\Models\User'])
                     {{ __('Are you sure you want to export this table?') }}
                 @else
-                    @include('shared.features.unavailable')
+                    @if(paymentProcessors())
+                        @include('shared.features.locked')
+                    @else
+                        @include('shared.features.unavailable')
+                    @endif
                 @endcan
             </div>
             <div class="modal-footer">

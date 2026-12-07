@@ -2,9 +2,10 @@
 
 namespace App\Rules;
 
-use Illuminate\Contracts\Validation\Rule;
+use Closure;
+use Illuminate\Contracts\Validation\ValidationRule;
 
-class ValidateCountryKeyRule implements Rule
+class ValidateCountryKeyRule implements ValidationRule
 {
     /**
      * The list of country codes to be excluded.
@@ -24,28 +25,14 @@ class ValidateCountryKeyRule implements Rule
     }
 
     /**
-     * Determine if the validation rule passes.
+     * Run the validation rule.
      *
-     * @param  string  $attribute
-     * @param  mixed  $value
-     * @return bool
+     * @param  \Closure(string): \Illuminate\Translation\PotentiallyTranslatedString  $fail
      */
-    public function passes($attribute, $value)
+    public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if (array_key_exists($value, array_diff_key(config('countries'), $this->excludedCountries))) {
-            return true;
+        if (!array_key_exists($value, array_diff_key(config('countries'), $this->excludedCountries))) {
+            $fail(__('Invalid country.'));
         }
-
-        return false;
-    }
-
-    /**
-     * Get the validation error message.
-     *
-     * @return string
-     */
-    public function message()
-    {
-        return __('Invalid country.');
     }
 }

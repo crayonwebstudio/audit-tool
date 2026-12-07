@@ -21,6 +21,8 @@ class V110 extends Migration
 
         Schema::table('reports', function ($table) {
             $table->dropIndex('domain');
+            $table->renameColumn('domain', 'project');
+            $table->index('project', 'project');
             $table->index('created_at', 'created_at');
         });
 

@@ -54,6 +54,11 @@ class LoginController extends Controller
      */
     public function showLoginForm(Request $request)
     {
+        // If the request comes from the Home or Pricing page, and the user has selected a plan
+        if (($request->server('HTTP_REFERER') == route('pricing') || $request->server('HTTP_REFERER') == route('home').'/') && $request->input('plan') > 1) {
+            $request->session()->put('plan_redirect', ['id' => $request->input('plan'), 'interval' => $request->input('interval')]);
+        }
+
         if ($request->session()->get('email')) {
             $request->session()->keep(['email', 'remember']);
 
@@ -77,10 +82,8 @@ class LoginController extends Controller
         // If the class is using the ThrottlesLogins trait, we can automatically throttle
         // the login attempts for this application. We'll key this by the username and
         // the IP address of the client making these requests into this application.
-        if (
-            method_exists($this, 'hasTooManyLoginAttempts') &&
-            $this->hasTooManyLoginAttempts($request)
-        ) {
+        if (method_exists($this, 'hasTooManyLoginAttempts') &&
+            $this->hasTooManyLoginAttempts($request)) {
             $this->fireLockoutEvent($request);
 
             return $this->sendLockoutResponse($request);
@@ -94,7 +97,7 @@ class LoginController extends Controller
             if (auth()->validate($this->credentials($request))) {
                 try {
                     Mail::to($user->email)->locale($user->locale)->send(new TfaMail($this->resetTfaCode($user)));
-                } catch (\Exception $e) {
+                } catch(\Exception $e) {
                     return redirect()->route('login')->with('error', $e->getMessage());
                 }
 
@@ -121,6 +124,11 @@ class LoginController extends Controller
         return $this->sendFailedLoginResponse($request);
     }
 
+    public function authenticated(Request $request, $user)
+    {
+        $this->userUpdateAuthedAt($user);
+    }
+
     /**
      * Handle a login request to the application.
      *
@@ -136,9 +144,7 @@ class LoginController extends Controller
         // If the user exists, and has two-factor authentication enabled
         if (config('settings.login_tfa') && $user && $user->tfa) {
             $request->validate([
-                'code' => [
-                    'required',
-                    'integer',
+                'code' => ['required', 'integer',
                     function ($attribute, $value, $fail) use ($user) {
                         if ($value != $user->tfa_code) {
                             $fail(__("The security code is incorrect."));
@@ -189,7 +195,7 @@ class LoginController extends Controller
         if (config('settings.login_tfa') && $user && $user->tfa) {
             try {
                 Mail::to($user->email)->locale($user->locale)->send(new TfaMail($this->resetTfaCode($user)));
-            } catch (\Exception $e) {
+            } catch(\Exception $e) {
                 return redirect()->route('login')->with('error', $e->getMessage());
             }
 
@@ -238,6 +244,9 @@ class LoginController extends Controller
 
             if ($user) {
                 Auth::login($user);
+
+                $this->userUpdateAuthedAt($user);
+
                 if ($user->role == 0) {
                     if ($user->verified_by_admin == 1) {
                         return redirect()->route('dashboard');
@@ -246,19 +255,17 @@ class LoginController extends Controller
                             ->with('success', __('User is not verified by admin'));
                     }
                 }
+
+                return redirect()->route('dashboard');
             } else {
                 try {
                     $user = $this->userStore($request);
 
                     Auth::login($user);
-                    if ($user->role == 0) {
-                        if ($user->verified_by_admin == 1) {
-                            return redirect()->route('dashboard');
-                        } else {
-                            return redirect()->route('login')
-                                ->with('success', __('User is not verified by admin'));
-                        }
-                    }
+
+                    $this->userUpdateAuthedAt($user);
+
+                    return redirect()->route('dashboard');
                 } catch (\Exception $e) {
                     return redirect()->route('login')->with('error', $e->getMessage());
                 }
@@ -291,6 +298,9 @@ class LoginController extends Controller
 
             if ($user) {
                 Auth::login($user);
+
+                $this->userUpdateAuthedAt($user);
+
                 if ($user->role == 0) {
                     if ($user->verified_by_admin == 1) {
                         return redirect()->route('dashboard');
@@ -299,19 +309,17 @@ class LoginController extends Controller
                             ->with('success', __('User is not verified by admin'));
                     }
                 }
+
+                return redirect()->route('dashboard');
             } else {
                 try {
                     $user = $this->userStore($request);
 
                     Auth::login($user);
-                    if ($user->role == 0) {
-                        if ($user->verified_by_admin == 1) {
-                            return redirect()->route('dashboard');
-                        } else {
-                            return redirect()->route('login')
-                                ->with('success', __('User is not verified by admin'));
-                        }
-                    }
+
+                    $this->userUpdateAuthedAt($user);
+
+                    return redirect()->route('dashboard');
                 } catch (\Exception $e) {
                     return redirect()->route('login')->with('error', $e->getMessage());
                 }
@@ -362,6 +370,9 @@ class LoginController extends Controller
 
             if ($user) {
                 Auth::login($user);
+
+                $this->userUpdateAuthedAt($user);
+
                 if ($user->role == 0) {
                     if ($user->verified_by_admin == 1) {
                         return redirect()->route('dashboard');
@@ -370,19 +381,17 @@ class LoginController extends Controller
                             ->with('success', __('User is not verified by admin'));
                     }
                 }
+
+                return redirect()->route('dashboard');
             } else {
                 try {
                     $user = $this->userStore($request);
 
                     Auth::login($user);
-                    if ($user->role == 0) {
-                        if ($user->verified_by_admin == 1) {
-                            return redirect()->route('dashboard');
-                        } else {
-                            return redirect()->route('login')
-                                ->with('success', __('User is not verified by admin'));
-                        }
-                    }
+
+                    $this->userUpdateAuthedAt($user);
+
+                    return redirect()->route('dashboard');
                 } catch (\Exception $e) {
                     return redirect()->route('login')->with('error', $e->getMessage());
                 }

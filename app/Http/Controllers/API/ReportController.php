@@ -24,8 +24,9 @@ class ReportController extends Controller
     {
         $search = $request->input('search');
         $searchBy = in_array($request->input('search_by'), ['url']) ? $request->input('search_by') : 'url';
-        $result = $request->input('result');
-        $sortBy = in_array($request->input('sort_by'), ['id', 'url', 'result']) ? $request->input('sort_by') : 'id';
+        $project = $request->input('project');
+        $score = $request->input('score');
+        $sortBy = in_array($request->input('sort_by'), ['id', 'url', 'score']) ? $request->input('sort_by') : 'id';
         $sort = in_array($request->input('sort'), ['asc', 'desc']) ? $request->input('sort') : 'desc';
         $perPage = in_array($request->input('per_page'), [10, 25, 50, 100]) ? $request->input('per_page') : config('settings.paginate');
 
@@ -33,12 +34,15 @@ class ReportController extends Controller
             ->when($search, function ($query) use ($search, $searchBy) {
                 return $query->searchUrl($search);
             })
-            ->when($result, function ($query) use ($result) {
-                return $query->ofResult($result);
+            ->when($project, function ($query) use ($project) {
+                return $query->ofProject($project);
+            })
+            ->when($score, function ($query) use ($score) {
+                return $query->ofScore($score);
             })
             ->orderBy($sortBy, $sort)
             ->paginate($perPage)
-            ->appends(['search' => $search, 'search_by' => $searchBy,  'result' => $result, 'sort_by' => $sortBy, 'sort' => $sort, 'per_page' => $perPage]))
+            ->appends(['search' => $search, 'search_by' => $searchBy, 'project' => $project, 'score' => $score, 'sort_by' => $sortBy, 'sort' => $sort, 'per_page' => $perPage]))
             ->additional(['status' => 200]);
     }
 
@@ -117,10 +121,10 @@ class ReportController extends Controller
             }
         }
 
-        return response()->json(404, [
+        return response()->json([
             'message' => __('Resource not found.'),
             'status' => 404
-        ]);
+        ], 404);
     }
 
     /**

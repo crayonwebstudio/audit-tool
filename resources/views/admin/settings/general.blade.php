@@ -37,18 +37,110 @@
                 @endif
             </div>
 
-            <!-- <div class="form-group">
-                <label for="i-index">{{ __('Custom index') }}</label>
+            <div class="form-group">
+                <label for="i-logo" class="d-inline-flex align-items-center"><span class="{{ (__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2') }}">{{ __('Logo') }}</span><span class="badge badge-secondary">{{ __('Light') }}</span></label>
+                <div class="input-group">
+                    <div class="input-group-prepend">
+                        <span class="input-group-text py-1 px-2"><img src="{{ asset('uploads/brand/' . config('settings.logo')) }}" class="max-height-6.5"></span>
+                    </div>
+                    <div class="custom-file">
+                        <input type="file" name="logo" id="i-logo" class="custom-file-input{{ $errors->has('logo') ? ' is-invalid' : '' }} cursor-pointer" accept="jpeg,png,bmp,gif,svg,webp">
+                        <label class="custom-file-label" for="i-logo" data-browse="{{ __('Browse') }}">{{ __('Choose file') }}</label>
+                    </div>
+                </div>
+                @if ($errors->has('logo'))
+                    <span class="invalid-feedback d-block" role="alert">
+                        <strong>{{ $errors->first('logo') }}</strong>
+                    </span>
+                @endif
+            </div>
+
+            <div class="form-group">
+                <label for="i-logo-dark" class="d-inline-flex align-items-center"><span class="{{ (__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2') }}">{{ __('Logo') }}</span><span class="badge badge-secondary">{{ __('Dark') }}</span></label>
+                <div class="input-group">
+                    <div class="input-group-prepend">
+                        <span class="input-group-text py-1 px-2"><img src="{{ asset('uploads/brand/' . config('settings.logo_dark')) }}" class="max-height-6.5"></span>
+                    </div>
+                    <div class="custom-file">
+                        <input type="file" name="logo_dark" id="i-logo-dark" class="custom-file-input{{ $errors->has('logo_dark') ? ' is-invalid' : '' }} cursor-pointer" accept="jpeg,png,bmp,gif,svg,webp">
+                        <label class="custom-file-label" for="i-logo-dark" data-browse="{{ __('Browse') }}">{{ __('Choose file') }}</label>
+                    </div>
+                </div>
+                @if ($errors->has('logo_dark'))
+                    <span class="invalid-feedback d-block" role="alert">
+                        <strong>{{ $errors->first('logo_dark') }}</strong>
+                    </span>
+                @endif
+            </div>
+
+            <div class="form-group">
+                <label for="i-favicon">{{ __('Favicon') }}</label>
+                <div class="input-group">
+                    <div class="input-group-prepend">
+                        <span class="input-group-text py-1 px-2"><img src="{{ asset('uploads/brand/' . config('settings.favicon')) }}" class="max-height-6.5"></span>
+                    </div>
+                    <div class="custom-file">
+                        <input type="file" name="favicon" id="i-favicon" class="custom-file-input{{ $errors->has('favicon') ? ' is-invalid' : '' }} cursor-pointer" accept="jpeg,png,bmp,gif,svg,webp">
+                        <label class="custom-file-label" for="i-favicon" data-browse="{{ __('Browse') }}">{{ __('Choose file') }}</label>
+                    </div>
+                </div>
+                @if ($errors->has('favicon'))
+                    <span class="invalid-feedback d-block" role="alert">
+                        <strong>{{ $errors->first('favicon') }}</strong>
+                    </span>
+                @endif
+            </div>
+
+            <div class="form-group">
+                <label for="i-theme" class="d-inline-flex align-items-center"><span class="{{ (__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2') }}">{{ __('Theme') }}</span><span class="badge badge-secondary">{{ __('Default') }}</span></label>
+                <select name="theme" id="i-theme" class="custom-select{{ $errors->has('theme') ? ' is-invalid' : '' }}">
+                    @foreach([0 => __('Light'), 1 => __('Dark')] as $key => $value)
+                        <option value="{{ $key }}" @if ((old('theme') !== null && old('theme') == $key) || (config('settings.theme') == $key && old('theme') == null)) selected @endif>{{ $value }}</option>
+                    @endforeach
+                </select>
+                @if ($errors->has('theme'))
+                    <span class="invalid-feedback" role="alert">
+                        <strong>{{ $errors->first('theme') }}</strong>
+                    </span>
+                @endif
+            </div>
+
+            <div class="tab-pane fade show active" id="pills-css" role="tabpanel" aria-labelledby="pills-css-tab">
+                <div class="form-group">
+                    <label for="i-custom-css">{{ __('Custom CSS') }}</label>
+                    <textarea name="custom_css" id="i-custom-css" class="form-control{{ $errors->has('custom_css') ? ' is-invalid' : '' }}" rows="4" placeholder="body { color: red !important; }">{{ old('custom_css') ?? config('settings.custom_css') }}</textarea>
+                    @if ($errors->has('custom_css'))
+                        <span class="invalid-feedback" role="alert">
+                                <strong>{{ $errors->first('custom_css') }}</strong>
+                            </span>
+                    @endif
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="i-custom-js">{{ __('Custom JS') }}</label>
+                <textarea name="custom_js" id="i-custom-js" class="form-control{{ $errors->has('custom_js') ? ' is-invalid' : '' }}" rows="4" placeholder="<script>
+    alert('Hello World');
+</script>">{{ old('custom_js') ?? config('settings.custom_js') }}</textarea>
+                @if ($errors->has('custom_js'))
+                    <span class="invalid-feedback d-block" role="alert">
+                        <strong>{{ $errors->first('custom_js') }}</strong>
+                    </span>
+                @endif
+            </div>
+
+            <div class="form-group">
+                <label for="i-index">{{ __('Custom index URL') }}</label>
                 <input type="text" dir="ltr" name="index" id="i-index" class="form-control{{ $errors->has('index') ? ' is-invalid' : '' }}" value="{{ old('index') ?? config('settings.index') }}">
                 @if ($errors->has('index'))
                     <span class="invalid-feedback d-block" role="alert">
                         <strong>{{ $errors->first('index') }}</strong>
                     </span>
                 @endif
-            </div> -->
+            </div>
 
             <div class="form-group">
-                <label for="i-paginate" class="d-inline-flex flex-wrap align-items-center"><span class="{{ (__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2') }}">{{ __('Results per page') }}</span><span class="badge badge-secondary">{{ __('Default') }}</span></label>
+                <label for="i-paginate" class="d-inline-flex align-items-center"><span class="{{ (__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2') }}">{{ __('Results per page') }}</span><span class="badge badge-secondary">{{ __('Default') }}</span></label>
                 <select name="paginate" id="i-paginate" class="custom-select{{ $errors->has('paginate') ? ' is-invalid' : '' }}">
                     @foreach([10, 25, 50, 100] as $value)
                         <option value="{{ $value }}" @if ((old('paginate') !== null && old('paginate') == $value) || (config('settings.paginate') == $value && old('paginate') == null)) selected @endif>{{ $value }}</option>
@@ -61,7 +153,7 @@
                 @endif
             </div>
 
-            <!-- <div class="form-group">
+            <div class="form-group">
                 <label for="i-force-https">{{ __('Force HTTPS') }}</label>
                 <select name="force_https" id="i-force-https" class="custom-select{{ $errors->has('force_https') ? ' is-invalid' : '' }}">
                     @foreach([0 => __('Disabled'), 1 => __('Enabled')] as $key => $value)
@@ -102,16 +194,6 @@
                     </span>
                 @endif
             </div>
-
-            <div class="form-group">
-                <label for="i-custom-js">{{ __('Custom JS') }}</label>
-                <textarea name="custom_js" id="i-custom-js" class="form-control{{ $errors->has('custom_js') ? ' is-invalid' : '' }}">{{ old('custom_js') ?? config('settings.custom_js') }}</textarea>
-                @if ($errors->has('custom_js'))
-                    <span class="invalid-feedback d-block" role="alert">
-                        <strong>{{ $errors->first('custom_js') }}</strong>
-                    </span>
-                @endif
-            </div> -->
 
             <button type="submit" name="submit" class="btn btn-primary">{{ __('Save') }}</button>
         </form>

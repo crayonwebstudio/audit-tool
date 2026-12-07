@@ -25,7 +25,7 @@ class ProjectController extends Controller
         $sort = in_array($request->input('sort'), ['asc', 'desc']) ? $request->input('sort') : 'desc';
         $perPage = in_array($request->input('per_page'), [10, 25, 50, 100]) ? $request->input('per_page') : config('settings.paginate');
 
-        $projects = Report::select([DB::raw("`project`, SUBSTRING_INDEX(GROUP_CONCAT(`created_at` ORDER BY `created_at` ASC), ',', 1) AS `created_at`, COUNT(*) as `reports`, SUM(`result`) as `result`")])->where('user_id', $request->user()->id)
+        $projects = Report::select([DB::raw("`project` as `name`, SUBSTRING_INDEX(GROUP_CONCAT(`created_at` ORDER BY `created_at` ASC), ',', 1) AS `created_at`, COUNT(*) as `reports`, SUM(`score`) as `score`")])->where('user_id', $request->user()->id)
             ->when($search, function ($query) use ($search, $searchBy) {
                 return $query->searchProject($search);
             })
@@ -47,6 +47,14 @@ class ProjectController extends Controller
      */
     public function destroy(Request $request, $id)
     {
+        if ($request->has('bulk')) {
+            $reports = Report::where('user_id', '=', $request->user()->id)->whereIn('project', array_slice(json_decode($id, true), 0, 100))->get(['id'])->toArray();
+
+            Report::destroy($reports);
+
+            return redirect()->route('projects')->with('success', __(':count records have been deleted.', ['count' => $request->input('bulk')]));
+        }
+
         $reports = Report::where([['user_id', '=', $request->user()->id], ['project', '=', $id]])->get(['id'])->toArray();
 
         Report::destroy($reports);
@@ -73,7 +81,7 @@ class ProjectController extends Controller
         $sortBy = in_array($request->input('project'), ['project']) ? $request->input('project') : 'project';
         $sort = in_array($request->input('sort'), ['asc', 'desc']) ? $request->input('sort') : 'asc';
 
-        $projects = Report::select([DB::raw("`project`, COUNT(*) as `reports`, SUM(`result`) as `result`")])->where('user_id', $request->user()->id)
+        $projects = Report::select([DB::raw("`project` as `name`, COUNT(*) as `reports`, SUM(`score`) as `score`")])->where('user_id', $request->user()->id)
             ->when($search, function ($query) use ($search, $searchBy) {
                 return $query->searchProject($search);
             })
@@ -85,15 +93,18 @@ class ProjectController extends Controller
 
         // Generate the header
         $content->insertOne([__('Type'), __('Projects')]);
-        $content->insertOne([__('Date'), $now->tz($request->user()->timezone ?? config('app.timezone'))->format(__('Y-m-d')) . ' ' . $now->tz($request->user()->timezone ?? config('app.timezone'))->format('H:i:s') . ' (' . $now->tz($request->user()->timezone ?? config('app.timezone'))->getOffsetString() . ')']);
+        $content->insertOne([__('Date'), $now->tz($request->user()->timezone ?? config('settings.timezone'))->format(__('Y-m-d')) . ' ' . $now->tz($request->user()->timezone ?? config('settings.timezone'))->format('H:i:s') . ' (' . $now->tz($request->user()->timezone ?? config('settings.timezone'))->getOffsetString() . ')']);
         $content->insertOne([__('URL'), $request->fullUrl()]);
         $content->insertOne([__(' ')]);
 
         // Generate the content
-        $content->insertOne([__('Name'), __('Result'), __('Reports')]);
+        $content->insertOne([__('Name'), __('Score'), __('Reports')]);
         foreach ($projects as $project) {
-            $content->insertOne([$project->project, $project->result, $project->reports]);
+            $content->insertOne([$project->name, number_format($project->score / $project->reports), $project->reports]);
         }
+
+        // Set the output BOM
+        $content->setOutputBOM(CSV\Reader::BOM_UTF8);
 
         return response((string) $content, 200, [
             'Content-Type' => 'text/csv',

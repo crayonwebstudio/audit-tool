@@ -573,7 +573,7 @@
             </table>
         </div>
         @php
-        $percentage = ($report->result / 97) * 100;
+        $percentage = ($report->score / 97) * 100;
         $__badge = match (true) {
         $percentage == 100 => 'Perfect',
         $percentage >= 90 => 'Great',
@@ -613,7 +613,7 @@
                     </td>
                     <td class="main-head right-head">
                         <p class="main-righttext"><span>{{number_format($percentage, 2)}}%</span> <span
-                                class="normal">({{$report->result}} of 97)</span></p>
+                                class="normal">({{$report->score}} of 97)</span></p>
                     </td>
                 </tr>
                 <tr>

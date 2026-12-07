@@ -24,8 +24,11 @@ class ViewServiceProvider extends ServiceProvider
      */
     public function boot()
     {
+        View::composer('shared.footer', 'App\Http\View\Composers\FooterPagesComposer');
+
         View::composer([
             'shared.header',
+            'account.plan'
         ], 'App\Http\View\Composers\UserStatsComposer');
     }
 }

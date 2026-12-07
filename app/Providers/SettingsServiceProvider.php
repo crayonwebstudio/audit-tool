@@ -26,15 +26,11 @@ class SettingsServiceProvider extends ServiceProvider
     public function boot(Request $request)
     {
         try {
-            $settings = Setting::all()->pluck('value', 'name');
+            // Store the database settings in the config array
+            config(['settings' => Setting::all()->pluck('value', 'name')->toArray()]);
 
             // Set the app's name
-            config(['app.name' => $settings['title']]);
-
-            // Store all the database settings in a config array
-            foreach ($settings as $key => $value) {
-                config(['settings.' . $key => $value]);
-            }
+            config(['app.name' => config('settings.title')]);
 
             // Set the app's default theme
             if (!$request->hasCookie('dark_mode')) {
@@ -75,6 +71,22 @@ class SettingsServiceProvider extends ServiceProvider
             config(['services.azure.client_secret' => config('settings.auth_microsoft_client_secret')]);
             config(['services.apple.client_id' => config('settings.auth_apple_client_id')]);
             config(['services.apple.client_secret' => config('settings.auth_apple_client_secret')]);
+
+            // Set the app's auth settings
+            config(['auth.guards.web.remember' => config('settings.auth_remember_me_duration')]);
+
+            // If the storage driver is not the local public driver
+            if (config('settings.storage_driver') !== 'public') {
+                // Set the app's storage driver settings
+                config(['filesystems.disks.' . config('settings.storage_driver') . '.key' => config('settings.storage_key')]);
+                config(['filesystems.disks.' . config('settings.storage_driver') . '.secret' => config('settings.storage_secret')]);
+                config(['filesystems.disks.' . config('settings.storage_driver') . '.region' => config('settings.storage_region')]);
+                config(['filesystems.disks.' . config('settings.storage_driver') . '.bucket' => config('settings.storage_bucket')]);
+                config(['filesystems.disks.' . config('settings.storage_driver') . '.url' => config('settings.storage_url')]);
+                config(['filesystems.disks.' . config('settings.storage_driver') . '.endpoint' => (str_starts_with(config('settings.storage_endpoint'), 'https://') ? config('settings.storage_endpoint') : 'https://' . config('settings.storage_endpoint'))]);
+                config(['filesystems.disks.' . config('settings.storage_driver') . '.use_path_style_endpoint' => config('settings.storage_use_path_style_endpoint')]);
+                config(['filesystems.disks.' . config('settings.storage_driver') . '.throw' => config('settings.storage_throw')]);
+            }
 
             // Get the available locales
             $locales = [];

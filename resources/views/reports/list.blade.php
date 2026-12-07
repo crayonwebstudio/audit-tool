@@ -1,30 +1,45 @@
 @extends('layouts.app')
 
-@section('site_title', formatTitle([__('Reports'), config('settings.title')]))
+@section('site_title', formatTitle(request()->input('project') ? [e(request()->input('project')), __('Reports'), config('settings.title')] : [__('Reports'), config('settings.title')]))
 
 @section('content')
 <div class="bg-base-1 flex-fill">
     <div class="container pt-3 mt-3 pb-6">
         <div class="row">
             <div class="col-12">
-                @include('shared.breadcrumbs', ['breadcrumbs' => [
-                ['url' => route('dashboard'), 'title' => __('Home')],
-                ['title' => __('Reports')],
-                ]])
-                <div class="d-flex">
-                    <div class="flex-grow-1">
-                        <h1 class="h2 mb-3 d-inline-block">{{ __('Reports') }}</h1>
-                    </div>
-                    <div>
-                        <a href="{{ route('reports.create') }}" class="btn btn-primary mb-3">{{ __('New') }}</a>
+                @if(request()->input('project'))
+                    @include('shared.breadcrumbs', ['breadcrumbs' => [
+                        ['url' => route('dashboard'), 'title' => __('Home')],
+                        ['url' => route('reports'), 'title' => __('Reports')],
+                        ['title' => __('Project')],
+                    ]])
+                @else
+                    @include('shared.breadcrumbs', ['breadcrumbs' => [
+                        ['url' => route('dashboard'), 'title' => __('Home')],
+                        ['title' => __('Reports')],
+                    ]])
+                @endif
+
+                <div class="d-flex align-items-end">
+                    <h1 class="h2 mb-0 flex-grow-1 text-truncate">{{ request()->input('project') ? request()->input('project') : __('Reports') }}</h1>
+
+                    <div class="d-flex align-items-center flex-grow-0 d-print-none">
+                        <div class="form-row flex-nowrap">
+                            <div class="col">
+                                @if(request()->input('project'))
+                                    @include('projects.partials.menu')
+                                @endif
+                            </div>
+                        </div>
                     </div>
                 </div>
+
+                @include('reports.new')
+
                 <div class="card border-0 shadow-sm mt-3">
                     <div class="card-header align-items-center">
                         <div class="row">
-                            <div class="col">
-                                <div class="font-weight-medium py-1">{{ __('Reports') }}</div>
-                            </div>
+                            <div class="col"><div class="font-weight-medium py-1">{{ __('Reports') }}</div></div>
                             <div class="col-auto">
                                 <div class="form-row">
                                     <div class="col">
@@ -36,12 +51,10 @@
                                                     <div class="dropdown-menu {{ (__('lang_dir') == 'rtl' ? 'dropdown-menu' : 'dropdown-menu-right') }} border-0 shadow width-64 p-0" id="search-filters">
                                                         <div class="dropdown-header py-3">
                                                             <div class="row">
-                                                                <div class="col">
-                                                                    <div class="font-weight-medium m-0 text-body">{{ __('Filters') }}</div>
-                                                                </div>
+                                                                <div class="col"><div class="font-weight-medium m-0 text-body">{{ __('Filters') }}</div></div>
                                                                 <div class="col-auto">
                                                                     @if(request()->input('per_page'))
-                                                                    <a href="{{ route('reports') }}" class="text-secondary">{{ __('Reset') }}</a>
+                                                                        <a href="{{ route('reports') }}" class="text-secondary">{{ __('Reset') }}</a>
                                                                     @endif
                                                                 </div>
                                                             </div>
@@ -54,24 +67,27 @@
                                                                 <label for="i-search-by" class="small">{{ __('Search by') }}</label>
                                                                 <select name="search_by" id="i-search-by" class="custom-select custom-select-sm">
                                                                     @foreach(['url' => __('URL')] as $key => $value)
-                                                                    <option value="{{ $key }}" @if(request()->input('search_by') == $key || !request()->input('search_by') && $key == 'name') selected @endif>{{ $value }}</option>
+                                                                        <option value="{{ $key }}" @if(request()->input('search_by') == $key || !request()->input('search_by') && $key == 'name') selected @endif>{{ $value }}</option>
                                                                     @endforeach
                                                                 </select>
                                                             </div>
 
                                                             <div class="form-group px-4">
-                                                                <label for="i-result" class="small">{{ __('Result') }}</label>
-                                                                <select name="result" id="i-result" class="custom-select custom-select-sm">
+                                                                <label for="i-project" class="small">{{ __('Project') }}</label>
+                                                                <select name="project" id="i-project" class="custom-select custom-select-sm">
                                                                     <option value="">{{ __('All') }}</option>
-                                                                    @foreach([
-                                                                    'perfect' => 'Perfect',
-                                                                    'great' => 'Great',
-                                                                    'good' => 'Good',
-                                                                    'acceptable' => 'Acceptable',
-                                                                    'needs_improvement' => 'Needs Improvement',
-                                                                    'fail' => 'Fail',
-                                                                    ] as $key => $value)
-                                                                    <option value="{{ $key }}" @if(request()->input('result') == $key && request()->input('result') !== null) selected @endif>{{ $value }}</option>
+                                                                    @foreach($projects as $project)
+                                                                        <option value="{{ $project->name }}" @if(request()->input('project') == $project->name && request()->input('project') !== null) selected @endif>{{ $project->name }}</option>
+                                                                    @endforeach
+                                                                </select>
+                                                            </div>
+
+                                                            <div class="form-group px-4">
+                                                                <label for="i-score" class="small">{{ __('Score') }}</label>
+                                                                <select name="score" id="i-score" class="custom-select custom-select-sm">
+                                                                    <option value="">{{ __('All') }}</option>
+                                                                    @foreach(['good' => __('Good'), 'decent' => __('Decent'), 'bad' => __('Bad')] as $key => $value)
+                                                                        <option value="{{ $key }}" @if(request()->input('score') == $key && request()->input('score') !== null) selected @endif>{{ $value }}</option>
                                                                     @endforeach
                                                                 </select>
                                                             </div>
@@ -79,8 +95,8 @@
                                                             <div class="form-group px-4">
                                                                 <label for="i-sort-by" class="small">{{ __('Sort by') }}</label>
                                                                 <select name="sort_by" id="i-sort-by" class="custom-select custom-select-sm">
-                                                                    @foreach(['id' => __('Date created'), 'generated_at' => __('Date generated'), 'url' => __('URL'), 'result' => __('Result')] as $key => $value)
-                                                                    <option value="{{ $key }}" @if(request()->input('sort_by') == $key) selected @endif>{{ $value }}</option>
+                                                                    @foreach(['id' => __('Date created'), 'generated_at' => __('Date generated'), 'url' => __('URL'), 'score' => __('Score')] as $key => $value)
+                                                                        <option value="{{ $key }}" @if(request()->input('sort_by') == $key) selected @endif>{{ $value }}</option>
                                                                     @endforeach
                                                                 </select>
                                                             </div>
@@ -89,7 +105,7 @@
                                                                 <label for="i-sort" class="small">{{ __('Sort') }}</label>
                                                                 <select name="sort" id="i-sort" class="custom-select custom-select-sm">
                                                                     @foreach(['desc' => __('Descending'), 'asc' => __('Ascending')] as $key => $value)
-                                                                    <option value="{{ $key }}" @if(request()->input('sort') == $key) selected @endif>{{ $value }}</option>
+                                                                        <option value="{{ $key }}" @if(request()->input('sort') == $key) selected @endif>{{ $value }}</option>
                                                                     @endforeach
                                                                 </select>
                                                             </div>
@@ -98,7 +114,7 @@
                                                                 <label for="i-per-page" class="small">{{ __('Results per page') }}</label>
                                                                 <select name="per_page" id="i-per-page" class="custom-select custom-select-sm">
                                                                     @foreach([10, 25, 50, 100] as $value)
-                                                                    <option value="{{ $value }}" @if(request()->input('per_page') == $value || request()->input('per_page') == null && $value == config('settings.paginate')) selected @endif>{{ $value }}</option>
+                                                                        <option value="{{ $value }}" @if(request()->input('per_page') == $value || request()->input('per_page') == null && $value == config('settings.paginate')) selected @endif>{{ $value }}</option>
                                                                     @endforeach
                                                                 </select>
                                                             </div>
@@ -114,6 +130,18 @@
                                             </div>
                                         </form>
                                     </div>
+                                    <div class="col-auto d-none" id="bulk-actions-container">
+                                        <div class="btn-group" role="group" aria-label="{{ __('Bulk actions') }}">
+                                            <button type="button" class="btn btn-sm btn-outline-primary d-flex align-items-center" data-toggle="dropdown" aria-expanded="false" id="bulk-dropdown">{{ __('Actions') }} @include('icons.expand-more', ['class' => 'fill-current width-3 height-3 ' . (__('lang_dir') == 'rtl' ? 'mr-2' : 'ml-2')])</button>
+                                            <div class="dropdown-menu {{ (__('lang_dir') == 'rtl' ? 'dropdown-menu' : 'dropdown-menu-right') }} border-0 shadow">
+                                                <a class="dropdown-item text-danger d-flex align-items-center" href="#" data-toggle="modal" data-target="#modal" data-action="{{ route('reports.destroy', 0) }}" data-action-original="{{ route('reports.destroy', 'id') }}" data-button-class="btn btn-danger position-relative" data-button-name="bulk" data-title="{{ __('Delete') }}" data-text="{{ __('Are you sure you want to delete :count records?', ['count' => 0]) }}" data-text-original="{{ __('Are you sure you want to delete :count records?', ['count' => 0]) }}" id="bulk-delete">@include('icons.delete', ['class' => 'fill-current width-4 height-4 '.(__('lang_dir') == 'rtl' ? 'ml-3' : 'mr-3')]) {{ __('Delete') }}</a>
+                                            </div>
+                                            <button type="button" class="btn btn-sm btn-outline-primary d-flex align-items-center" data-tooltip="true" title="{{ __('Close') }}" id="bulk-close">@include('icons.close', ['class' => 'fill-current width-4 height-4'])&#8203;</button>
+                                        </div>
+                                    </div>
+                                    <div class="col-auto" id="bulk-open-container">
+                                        <button class="btn btn-sm btn-outline-primary d-flex align-items-center" data-tooltip="true" title="{{ __('Bulk actions') }}" id="bulk-open">@include('icons.list', ['class' => 'fill-current width-4 height-4'])&#8203;</button>
+                                    </div>
                                     <div class="col-auto">
                                         <button type="button" class="btn btn-sm btn-outline-primary d-flex align-items-center" data-toggle="modal" data-target="#export-modal" data-tooltip="true" title="{{ __('Export') }}">@include('icons.export', ['class' => 'fill-current width-4 height-4'])&#8203;</button>
                                     </div>
@@ -124,172 +152,125 @@
 
                     <div class="card-body">
                         @if(!old('url'))
-                        @include('shared.message')
+                            @include('shared.message')
                         @endif
 
                         @if(count($reports) == 0)
-                        {{ __('No results found.') }}
+                            {{ __('No results found.') }}
                         @else
-                        <div class="list-group list-group-flush my-n3">
-                            <div class="list-group-item px-0 text-muted">
-                                <div class="row align-items-center">
-                                    <div class="col">
-                                        <div class="row align-items-center">
-                                            <div class="col-12 col-md-7 col-lg-4 d-block text-truncate">
-                                                {{ __('URL') }}
-                                            </div>
-
-                                            <div class="col-md-3 col-lg-4 d-none d-md-block text-truncate">
-                                                {{ __('Result') }}
-                                            </div>
-
-                                            <div class="col-lg-2 d-none d-lg-block text-truncate">
-                                                {{ __('Generated at') }}
-                                            </div>
-                                            <div class="col-lg-2 d-none d-lg-block text-truncate">
-                                                {{ __('Status') }}
+                            <div class="list-group list-group-flush my-n3">
+                                <div class="list-group-item px-0 text-muted">
+                                    <div class="row">
+                                        <div class="d-none col-auto align-items-center" data-bulk-checkbox-column>
+                                            <div class="custom-control custom-checkbox" data-bulk-check>
+                                                <input type="checkbox" class="custom-control-input" id="bulk-check-all" value="true">
+                                                <label class="custom-control-label user-select-none" for="bulk-check-all"></label>
                                             </div>
                                         </div>
-                                    </div>
-                                    <div class="col-auto">
-                                        <div class="form-row">
-                                            <div class="col">
-                                                <div class="invisible btn d-flex align-items-center btn-sm text-primary">@include('icons.more-horiz', ['class' => 'fill-current width-4 height-4'])&#8203;</div>
+                                        <div class="col">
+                                            <div class="row align-items-center">
+                                                <div class="col">
+                                                    <div class="row align-items-center">
+                                                        <div class="col-12 col-md-8 col-lg-5 d-block text-truncate">
+                                                            {{ __('URL') }}
+                                                        </div>
+
+                                                        <div class="col-md-4 col-lg-5 d-none d-md-block text-truncate">
+                                                            {{ __('Score') }}
+                                                        </div>
+
+                                                        <div class="col-lg-2 d-none d-lg-block text-truncate">
+                                                            {{ __('Generated at') }}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="col-auto">
+                                                    <div class="form-row">
+                                                        <div class="col">
+                                                            <div class="invisible btn d-flex align-items-center btn-sm text-primary">@include('icons.more-horiz', ['class' => 'fill-current width-4 height-4'])&#8203;</div>
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
 
-                            @foreach($reports as $report)
-                            <div class="list-group-item px-0">
-                                <div class="row align-items-center">
-                                    <div class="col text-truncate">
+                                @foreach($reports as $report)
+                                    <div class="list-group-item px-0">
                                         <div class="row">
-                                            <div class="col-12 col-md-7 col-lg-4 d-flex">
-                                                <div class="d-flex align-items-center text-truncate">
-                                                    <img src="{{ favicon($report->url) }}" rel="noreferrer" class="width-4 height-4 {{ (__('lang_dir') == 'rtl' ? 'ml-3' : 'mr-3') }}">
-
-                                                    <div class="text-truncate" data-tooltip="true" title="{{ $report->url }}"><a href="{{ route('reports.show', ['id' => $report->id]) }}" dir="ltr">{{ $report->url }}</a></div>
-                                                    @php
-                                                    // Calculate the percentage
-                                                    $total = 97; // Replace with your actual total
-                                                    $percentage = ($total != 0) ? ($report->result / $total) * 100 : 0;
-                                                    $percentage = round($percentage, 2); // Optional rounding
-
-                                                    // Set the badge text based on the percentage using PHP's match (if using PHP 8.0 or later)
-                                                    $badge = match(true) {
-                                                    $percentage == 100 => 'Perfect',
-                                                    $percentage >= 90 => 'Great',
-                                                    $percentage >= 80 => 'Good',
-                                                    $percentage >= 70 => 'Acceptable',
-                                                    $percentage >= 60 => 'Needs Improvement',
-                                                    default => 'Fail',
-                                                    };
-
-                                                    // Assign the badge class based on the percentage
-                                                    if ($percentage >= 90) {
-                                                    $badgeClass = 'success';
-                                                    } elseif ($percentage >= 70) {
-                                                    $badgeClass = 'info';
-                                                    } elseif ($percentage >= 60) {
-                                                    $badgeClass = 'warning';
-                                                    } else {
-                                                    $badgeClass = 'danger';
-                                                    }
-                                                    @endphp
-
-
-
-
+                                            <div class="d-none col-auto align-items-center" data-bulk-checkbox-column>
+                                                <div class="custom-control custom-checkbox" data-bulk-check>
+                                                    <input type="checkbox" class="custom-control-input" id="bulk-check-{{ $report->id }}" name="bulk[]" value="{{ $report->id }}" data-bulk-checkbox>
+                                                    <label class="custom-control-label user-select-none" for="bulk-check-{{ $report->id }}"></label>
                                                 </div>
                                             </div>
+                                            <div class="col">
+                                                <div class="row align-items-center">
+                                                    <div class="col text-truncate">
+                                                        <div class="row">
+                                                            <div class="col-12 col-md-8 col-lg-5 d-flex">
+                                                                <div class="d-flex align-items-center text-truncate">
+                                                                    <img src="{{ favicon($report->fullUrl) }}" rel="noreferrer" class="width-4 height-4 {{ (__('lang_dir') == 'rtl' ? 'ml-3' : 'mr-3') }}">
 
-                                            <div class="d-none d-md-flex col-12 col-md-3 col-lg-4">
-                                                <div class="row no-gutters w-100 align-items-center">
-                                                    <div class="col-6 d-none d-lg-flex">
-                                                        <div class="progress height-1.25 w-100">
-                                                            @php
-                                                            if ($percentage >= 90) {
-                                                            $progressClass = 'bg-success';
-                                                            } elseif ($percentage >= 70) {
-                                                            $progressClass = 'bg-info';
-                                                            } elseif ($percentage >= 60) {
-                                                            $progressClass = 'bg-warning';
-                                                            } else {
-                                                            $progressClass = 'bg-danger';
-                                                            }
+                                                                    <div class="text-truncate" data-tooltip="true" title="{{ $report->url }}"><a href="{{ route('reports.show', $report->id) }}" dir="ltr">{{ $report->url }}</a></div>
 
+                                                                    @if($report->score > 79)
+                                                                        <div class="d-md-none badge badge-success {{ (__('lang_dir') == 'rtl' ? 'mr-2' : 'ml-2') }}">{{ __('Good') }}</div>
+                                                                    @elseif($report->score > 49)
+                                                                        <div class="d-md-none badge badge-warning {{ (__('lang_dir') == 'rtl' ? 'mr-2' : 'ml-2') }}">{{ __('Decent') }}</div>
+                                                                    @else
+                                                                        <div class="d-md-none badge badge-danger {{ (__('lang_dir') == 'rtl' ? 'mr-2' : 'ml-2') }}">{{ __('Bad') }}</div>
+                                                                    @endif
+                                                                </div>
+                                                            </div>
 
-                                                            // Set the width for the progress bar
-                                                            $progressWidth=number_format($percentage);
-                                                            @endphp
+                                                            <div class="d-none d-md-flex col-12 col-md-4 col-lg-5">
+                                                                <div class="row no-gutters w-100 align-items-center">
+                                                                    <div class="col-6 d-none d-lg-flex">
+                                                                        <div class="progress height-1.25 w-100">
+                                                                            <div class="progress-bar rounded {{ ($report->score > 79 ? 'bg-success' : ($report->score > 49 ? 'bg-warning' : 'bg-danger')) }}" role="progressbar" style="width: {{ number_format($report->score) }}%" aria-valuenow="{{ number_format($report->score) }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="col-3 d-none d-lg-flex small text-center px-2">
+                                                                        <span class="font-weight-bold">{{ number_format($report->score) }}</span><span class="text-muted">/100</span>
+                                                                    </div>
+                                                                    <div class="col-12 col-lg-3 d-none d-md-flex align-items-center">
+                                                                        @include('reports.partials.badge')
+                                                                    </div>
+                                                                </div>
+                                                            </div>
 
-                                                            <div class="progress-bar rounded {{ $progressClass }}"
-                                                                role="progressbar"
-                                                                style="width: {{ $progressWidth }}%"
-                                                                aria-valuenow="{{ $progressWidth }}"
-                                                                aria-valuemin="0"
-                                                                aria-valuemax="97">
+                                                            <div class="d-none d-lg-flex col-lg-2 text-truncate">
+                                                                <span class="text-truncate" data-tooltip="true" title="{{ $report->generated_at->tz(Auth::user()->timezone ?? config('settings.timezone'))->format(__('Y-m-d') . ' H:i:s') }}">{{ $report->generated_at->diffForHumans() }}</span>
                                                             </div>
                                                         </div>
                                                     </div>
-                                                    <div class="col-3 d-none d-lg-flex small text-center px-2">
-                                                        <span class="font-weight-bold">{{ $report->result }}</span><span class="text-muted">/97</span>
-                                                    </div>
-                                                    <div class="col-12 col-lg-3 d-none d-md-flex align-items-center">
-                                                        <!-- Display the badge with dynamic classes based on percentage -->
-                                                        <div class="badge badge-{{ $badgeClass }}">
-                                                            {{ $badge }}
+                                                    <div class="col-auto d-flex">
+                                                        <div class="form-row">
+                                                            <div class="col">
+                                                                @include('reports.partials.menu')
+                                                            </div>
                                                         </div>
-                                                        <!-- @include('reports.partials.badge') -->
                                                     </div>
                                                 </div>
                                             </div>
+                                        </div>
+                                    </div>
+                                @endforeach
 
-                                            <div class="d-none d-lg-flex col-lg-2 text-truncate">
-                                                <span class="text-truncate" data-tooltip="true" title="{{ $report->generated_at->tz(Auth::user()->timezone ?? config('app.timezone'))->format(__('Y-m-d') . ' H:i:s') }}">{{ $report->generated_at->diffForHumans() }}</span>
-                                            </div>
-                                            <div class="d-none d-lg-flex col-lg-2 text-truncate">
-                                                @php
-                                                    $status = "INCOMPLETE";
-                                                    if($report->status){
-                                                        $status = "COMPLETE";
-                                                    }
-                                                @endphp
-                                                <span class="text-truncate" data-tooltip="true" title="{{$status}}">
-                                                    @if ($report->status)
-                                                        <div class="badge badge-success">{{$status}}</div>
-                                                        @else
-                                                        <div class="badge badge-danger">{{$status}}</div>
-                                                    @endif 
-                                                </span>
+                                <div class="mt-3 align-items-center">
+                                    <div class="row">
+                                        <div class="col">
+                                            <div class="mt-2 mb-3">{{ __('Showing :from-:to of :total', ['from' => $reports->firstItem(), 'to' => $reports->lastItem(), 'total' => $reports->total()]) }}
                                             </div>
                                         </div>
-                                    </div>
-                                    <div class="col-auto d-flex">
-                                        <div class="form-row">
-                                            <div class="col">
-                                                @include('reports.partials.menu')
-                                            </div>
+                                        <div class="col-auto">
+                                            {{ $reports->onEachSide(1)->links() }}
                                         </div>
                                     </div>
                                 </div>
                             </div>
-                            @endforeach
-                            @include('reports.partials.pdfpopup')
-                            <div class="mt-3 align-items-center">
-                                <div class="row">
-                                    <div class="col">
-                                        <div class="mt-2 mb-3">{{ __('Showing :from-:to of :total', ['from' => $reports->firstItem(), 'to' => $reports->lastItem(), 'total' => $reports->total()]) }}
-                                        </div>
-                                    </div>
-                                    <div class="col-auto">
-                                        {{ $reports->onEachSide(1)->links() }}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
                         @endif
                     </div>
                 </div>
@@ -308,13 +289,21 @@
                 </button>
             </div>
             <div class="modal-body">
-
-                {{ __('Are you sure you want to export this table?') }}
-
+                @can('dataExport', ['App\Models\User'])
+                    {{ __('Are you sure you want to export this table?') }}
+                @else
+                    @if(paymentProcessors())
+                        @include('shared.features.locked')
+                    @else
+                        @include('shared.features.unavailable')
+                    @endif
+                @endcan
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-dismiss="modal">{{ __('Close') }}</button>
-                <a href="{{ route('reports.export', Request::query()) }}" target="_self" class="btn btn-primary" id="exportButton">{{ __('Export') }}</a>
+                @can('dataExport', ['App\Models\User'])
+                    <a href="{{ route('reports.export', Request::query()) }}" target="_self" class="btn btn-primary" id="exportButton">{{ __('Export') }}</a>
+                @endcan
             </div>
         </div>
     </div>
@@ -322,8 +311,8 @@
 <script>
     'use strict';
 
-    window.addEventListener('DOMContentLoaded', function() {
-        jQuery('#exportButton').on('click', function() {
+    window.addEventListener('DOMContentLoaded', function () {
+        jQuery('#exportButton').on('click', function () {
             jQuery('#export-modal').modal('hide');
         });
     });

@@ -164,9 +164,6 @@ class InstallController extends Controller
             return back()->with('error', __('Failed to create the default user. ' . $createDefaultUser))->withInput();
         }
 
-        if ($request->input('newsletter')) {
-            $this->subscribeNewsletter($request);
-        }
 
         return redirect()->route('install.complete');
     }
@@ -322,16 +319,8 @@ class InstallController extends Controller
      */
     private function subscribeNewsletter(Request $request)
     {
-        $httpClient = new HttpClient(['timeout' => 10, 'verify' => false]);
-
-        try {
-            $httpClient->request('POST', 'https://api.lunatio.com/newsletter',
-                [
-                    'form_params' => [
-                        'email' => $request->input('email')
-                    ]
-                ]
-            );
-        } catch (\Exception $e) {}
+        // Crayonweb customisation: removed. The stock version POSTed the
+        // installer's email to the vendor newsletter endpoint.
+        return;
     }
 }

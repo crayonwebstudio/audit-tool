@@ -1,11 +1,11 @@
-<a href="{{ route('reports.show', ['id' => $report->id]) }}" class="d-none d-md-inline-block badge {{ ($report->result > 79 ? 'badge-success' : ($report->result > 49 ? 'badge-warning' : 'badge-danger')) }} text-truncate" data-tooltip="true" data-html="true" title='
+<a href="{{ route('reports.show', $report->id) }}" class="d-none d-md-inline-block badge {{ ($report->score > 79 ? 'badge-success' : ($report->score > 49 ? 'badge-warning' : 'badge-danger')) }} text-truncate" data-tooltip="true" data-html="true" title='
 <div class="mx-2 font-size-base">
     <div class="d-flex text-truncate align-items-center my-2">
-        @include(' icons.triangle', ['class'=> 'flex-shrink-0 width-4 height-4 fill-current ' . ($report->highIssuesCount > 0 ? 'text-danger ' : 'text-success ') . (__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2')])
+        @include('icons.triangle', ['class' => 'flex-shrink-0 width-4 height-4 fill-current ' . ($report->highIssuesCount > 0 ? 'text-danger ' : 'text-success ') . (__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2')])
 
-    <div class="text-truncate">
-        {{ __(($report->highIssuesCount == 1 ? ':value high issue' : ':value high issues'), ['value' => number_format($report->highIssuesCount, 0, __('.'), __(','))]) }}
-    </div>
+        <div class="text-truncate">
+            {{ __(($report->highIssuesCount == 1 ? ':value high issue' : ':value high issues'), ['value' => number_format($report->highIssuesCount, 0, __('.'), __(','))]) }}
+        </div>
     </div>
 
     <div class="d-flex text-truncate align-items-center my-2">
@@ -23,7 +23,7 @@
             {{ __(($report->lowIssuesCount == 1 ? ':value low issue' : ':value low issues'), ['value' => number_format($report->lowIssuesCount, 0, __('.'), __(','))]) }}
         </div>
     </div>
-    </div>
-    '>
-    {{ ($report->result > 79 ? __('Good') : ($report->result > 49 ? __('Decent') : __('Bad'))) }}
+</div>
+'>
+    {{ ($report->score > 79 ? __('Good') : ($report->score > 49 ? __('Decent') : __('Bad'))) }}
 </a>

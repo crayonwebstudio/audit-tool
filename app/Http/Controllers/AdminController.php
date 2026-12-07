@@ -2,18 +2,35 @@
 
 namespace App\Http\Controllers;
 
-
+use App\Http\Requests\StoreCouponRequest;
+use App\Http\Requests\StorePageRequest;
+use App\Http\Requests\StorePlanRequest;
+use App\Http\Requests\StoreTaxRateRequest;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateReportRequest;
+use App\Http\Requests\UpdateCouponRequest;
+use App\Http\Requests\UpdatePageRequest;
+use App\Http\Requests\UpdatePlanRequest;
 use App\Http\Requests\UpdateSettingRequest;
+use App\Http\Requests\UpdateTaxRateRequest;
 use App\Http\Requests\UpdateUserProfileRequest;
+use App\Mail\PaymentMail;
+use App\Models\Coupon;
+use App\Models\Page;
+use App\Models\Payment;
+use App\Models\Plan;
 use App\Models\Report;
 use App\Models\Setting;
+use App\Models\TaxRate;
 use App\Traits\ReportTrait;
 use App\Traits\UserTrait;
 use App\Models\User;
+use Carbon\Carbon;
+use GuzzleHttp\Client as HttpClient;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 class AdminController extends Controller
@@ -30,13 +47,21 @@ class AdminController extends Controller
     {
         $stats = [
             'users' => User::withTrashed()->count(),
-            'reports' => Report::withTrashed()->count(),
+            'pages' => Page::count(),
+            'plans' => Plan::withTrashed()->count(),
+            'payments' => Payment::count()
         ];
 
         $users = User::withTrashed()->orderBy('id', 'desc')->limit(5)->get();
-        $reports = Report::orderBy('id', 'desc')->limit(5)->get();
-        $userlist = User::withTrashed()->select('*')->get();
-        return view('admin.dashboard.index', ['stats' => $stats, 'users' => $users,  'reports' => $reports, 'userlist' => $userlist]);
+
+        $payments = $reports = [];
+        if (paymentProcessors()) {
+            $payments = Payment::with('plan')->orderBy('id', 'desc')->limit(5)->get();
+        } else {
+            $reports = Report::orderBy('id', 'desc')->limit(5)->get();
+        }
+
+        return view('admin.dashboard.index', ['stats' => $stats, 'users' => $users, 'payments' => $payments, 'reports' => $reports]);
     }
 
     /**
@@ -67,7 +92,7 @@ class AdminController extends Controller
     {
         foreach ($request->except(['_token', 'submit']) as $key => $value) {
             // If the request is for a file upload
-            if ($request->hasFile($key)) {
+            if($request->hasFile($key)) {
                 $value = $request->file($key)->hashName();
 
                 // Check if the file exists
@@ -76,6 +101,15 @@ class AdminController extends Controller
                 }
                 // Save the file
                 $request->file($key)->move(public_path('uploads/brand'), $value);
+            }
+
+            if ($id == 'cronjob') {
+                $value = Str::random(32);
+            } elseif ($id == 'license') {
+                Setting::where('name', '=', 'license_key')->update(['value' => $request->input('license_key')]);
+				Setting::where('name', '=', 'license_type')->update(['value' => 'Extended']);
+
+				return redirect()->route('admin.dashboard');
             }
 
             Setting::where('name', $key)->update(['value' => $value]);
@@ -94,6 +128,7 @@ class AdminController extends Controller
     {
         $search = $request->input('search');
         $searchBy = in_array($request->input('search_by'), ['name', 'email']) ? $request->input('search_by') : 'name';
+        $planId = $request->input('plan_id');
         $role = $request->input('role');
         $sortBy = in_array($request->input('sort_by'), ['id', 'name', 'email']) ? $request->input('sort_by') : 'id';
         $sort = in_array($request->input('sort'), ['asc', 'desc']) ? $request->input('sort') : 'desc';
@@ -101,19 +136,24 @@ class AdminController extends Controller
 
         $users = User::withTrashed()
             ->when($search, function ($query) use ($search, $searchBy) {
-                if ($searchBy == 'email') {
+                if($searchBy == 'email') {
                     return $query->searchEmail($search);
                 }
                 return $query->searchName($search);
+            })
+            ->when(isset($planId) && !empty($planId), function ($query) use ($planId) {
+                return $query->ofPlan($planId);
             })
             ->when(isset($role) && is_numeric($role), function ($query) use ($role) {
                 return $query->ofRole($role);
             })
             ->orderBy($sortBy, $sort)
             ->paginate($perPage)
-            ->appends(['search' => $search, 'search_by' => $searchBy, 'role' => $role, 'sort_by' => $sortBy, 'sort' => $sort, 'per_page' => $perPage]);
+            ->appends(['search' => $search, 'search_by' => $searchBy, 'plan_id' => $planId, 'role' => $role, 'sort_by' => $sortBy, 'sort' => $sort, 'per_page' => $perPage]);
 
-        return view('admin.container', ['view' => 'admin.users.list', 'users' => $users]);
+        $plans = Plan::withTrashed()->get();
+
+        return view('admin.container', ['view' => 'admin.users.list', 'users' => $users, 'plans' => $plans]);
     }
 
     /**
@@ -138,11 +178,9 @@ class AdminController extends Controller
             ->where('id', $id)
             ->firstOrFail();
 
-        $stats = [
-            'reports' => Report::where('user_id', $user->id)->count()
-        ];
+        $plans = Plan::withTrashed()->get();
 
-        return view('admin.container', ['view' => 'account.profile', 'user' => $user, 'stats' => $stats]);
+        return view('admin.container', ['view' => 'account.profile', 'user' => $user, 'plans' => $plans]);
     }
 
     /**
@@ -189,6 +227,14 @@ class AdminController extends Controller
      */
     public function destroyUser(Request $request, $id)
     {
+        if ($request->has('bulk')) {
+            User::withTrashed()->whereIn('id', array_slice(json_decode($id, true), 0, 100))->each(function ($user) use ($request) {
+                $request->user()->id == $user->id && $user->role == 1 ?: $user->forceDelete();
+            });
+
+            return redirect()->route('admin.users')->with('success', __(':count records have been deleted.', ['count' => $request->input('bulk')]));
+        }
+
         $user = User::withTrashed()->findOrFail($id);
 
         if ($request->user()->id == $user->id && $user->role == 1) {
@@ -248,19 +294,755 @@ class AdminController extends Controller
         Auth::logout();
 
         Auth::login($user);
-         
-        if ($user->role == 0) {
-            if ($user->verified_by_admin == 1) {
-                return redirect()->route('dashboard');
-            } else {
-                return redirect()->route('login')
-                    ->with('success', __('User is not verified by admin'));
-            }
-        }else{
-              return redirect()->route('dashboard');
-        }
+
+        return redirect()->route('dashboard');
     }
 
+    /**
+     * List the Pages.
+     *
+     * @param Request $request
+     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\View\View
+     */
+    public function indexPages(Request $request)
+    {
+        $search = $request->input('search');
+        $searchBy = in_array($request->input('search_by'), ['name', 'email']) ? $request->input('search_by') : 'name';
+        $visibility = $request->input('visibility');
+        $language = $request->input('language');
+        $sortBy = in_array($request->input('sort_by'), ['id', 'name']) ? $request->input('sort_by') : 'id';
+        $sort = in_array($request->input('sort'), ['asc', 'desc']) ? $request->input('sort') : 'desc';
+        $perPage = in_array($request->input('per_page'), [10, 25, 50, 100]) ? $request->input('per_page') : config('settings.paginate');
+
+        $pages = Page::when($search, function ($query) use ($search, $searchBy) {
+                return $query->searchName($search);
+            })
+            ->when(isset($visibility) && is_numeric($visibility), function ($query) use ($visibility) {
+                return $query->ofVisibility((int)$visibility);
+            })
+            ->when(isset($language), function ($query) use ($language) {
+                return $query->ofLanguage($language);
+            })
+            ->orderBy($sortBy, $sort)
+            ->paginate($perPage)
+            ->appends(['search' => $search, 'search_by' => $searchBy, 'visibility' => $visibility, 'language' => $language, 'sort_by' => $sortBy, 'sort' => $sort, 'per_page' => $perPage]);
+
+        return view('admin.container', ['view' => 'admin.pages.list', 'pages' => $pages]);
+    }
+
+    /**
+     * Show the create Page form.
+     *
+     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\View\View
+     */
+    public function createPage()
+    {
+        return view('admin.container', ['view' => 'admin.pages.new']);
+    }
+
+    /**
+     * Show the edit Page form.
+     *
+     * @param $id
+     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\View\View
+     */
+    public function editPage($id)
+    {
+        $page = Page::where('id', $id)->firstOrFail();
+
+        return view('admin.container', ['view' => 'admin.pages.edit', 'page' => $page]);
+    }
+
+    /**
+     * Store the Page.
+     *
+     * @param StorePageRequest $request
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function storePage(StorePageRequest $request)
+    {
+        $page = new Page;
+
+        $page->name = $request->input('name');
+        $page->slug = $request->input('slug');
+        $page->visibility = $request->input('visibility');
+        $page->language = $request->input('language');
+        $page->content = $request->input('content');
+
+        $page->save();
+
+        return redirect()->route('admin.pages')->with('success', __(':name has been created.', ['name' => $request->input('name')]));
+    }
+
+    /**
+     * Update the Page.
+     *
+     * @param UpdatePageRequest $request
+     * @param $id
+     * @return mixed
+     */
+    public function updatePage(UpdatePageRequest $request, $id)
+    {
+        $page = Page::findOrFail($id);
+
+        $page->name = $request->input('name');
+        $page->slug = $request->input('slug');
+        $page->visibility = $request->input('visibility');
+        $page->language = $request->input('language');
+        $page->content = $request->input('content');
+
+        $page->save();
+
+        return redirect()->route('admin.pages.edit', $id)->with('success', __('Settings saved.'));
+    }
+
+    /**
+     * Delete the Page.
+     *
+     * @param Request $request
+     * @param $id
+     * @return RedirectResponse
+     */
+    public function destroyPage(Request $request, $id)
+    {
+        if ($request->has('bulk')) {
+            Page::whereIn('id', array_slice(json_decode($id, true), 0, 100))->each(function ($page) use ($request) {
+                $page->delete();
+            });
+
+            return redirect()->route('admin.pages')->with('success', __(':count records have been deleted.', ['count' => $request->input('bulk')]));
+        }
+
+        $page = Page::findOrFail($id);
+        $page->delete();
+
+        return redirect()->route('admin.pages')->with('success', __(':name has been deleted.', ['name' => $page->name]));
+    }
+
+    /**
+     * List the Payments.
+     *
+     * @param Request $request
+     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\View\View
+     */
+    public function indexPayments(Request $request)
+    {
+        $search = $request->input('search');
+        $searchBy = in_array($request->input('search_by'), ['payment_id', 'invoice_id']) ? $request->input('search_by') : 'payment_id';
+        $userId = $request->input('user_id');
+        $planId = $request->input('plan_id');
+        $interval = $request->input('interval');
+        $processor = $request->input('processor');
+        $status = $request->input('status');
+        $sortBy = in_array($request->input('sort_by'), ['id']) ? $request->input('sort_by') : 'id';
+        $sort = in_array($request->input('sort'), ['asc', 'desc']) ? $request->input('sort') : 'desc';
+        $perPage = in_array($request->input('per_page'), [10, 25, 50, 100]) ? $request->input('per_page') : config('settings.paginate');
+
+        $payments = Payment::with('user')
+            ->when(isset($planId) && !empty($planId), function ($query) use ($planId) {
+                return $query->ofPlan($planId);
+            })
+            ->when($userId, function ($query) use ($userId) {
+                return $query->ofUser($userId);
+            })
+            ->when($interval, function ($query) use ($interval) {
+                return $query->ofInterval($interval);
+            })
+            ->when($processor, function ($query) use ($processor) {
+                return $query->ofProcessor($processor);
+            })
+            ->when($status, function ($query) use ($status) {
+                return $query->ofStatus($status);
+            })
+            ->when($search, function ($query) use ($search, $searchBy) {
+                if($searchBy == 'invoice_id') {
+                    return $query->searchInvoice($search);
+                }
+                return $query->searchPayment($search);
+            })
+            ->orderBy($sortBy, $sort)
+            ->paginate($perPage)
+            ->appends(['search' => $search, 'search_by' => $searchBy, 'interval' => $interval, 'processor' => $processor, 'plan_id' => $planId, 'status' => $status, 'user_id' => $userId, 'sort_by' => $sortBy, 'sort' => $sort, 'per_page' => $perPage]);
+
+        // Get all the plans
+        $plans = Plan::where([['amount_month', '>', 0], ['amount_year', '>', 0]])->withTrashed()->get();
+
+        $user = null;
+        if ($userId) {
+            $user = User::where('id', '=', $userId)->withTrashed()->first();
+        }
+
+        return view('admin.container', ['view' => 'admin.payments.list', 'payments' => $payments, 'interval' => $interval, 'plans' => $plans, 'user' => $user]);
+    }
+
+    /**
+     * Show the edit Payment form.
+     *
+     * @param $id
+     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\View\View
+     */
+    public function editPayment($id)
+    {
+        $payment = Payment::where('id', $id)->firstOrFail();
+
+        return view('admin.container', ['view' => 'account.payments.edit', 'payment' => $payment]);
+    }
+
+    /**
+     * Approve the Payment.
+     *
+     * @param Request $request
+     * @param $id
+     * @return mixed
+     * @throws \GuzzleHttp\Exception\GuzzleException
+     */
+    public function approvePayment(Request $request, $id)
+    {
+        $payment = Payment::where([['id', '=', $id], ['status', '=', 'pending']])->firstOrFail();
+
+        $user = User::where('id', $payment->user_id)->first();
+
+        $payment->status = 'completed';
+        $payment->save();
+
+        // Assign the plan to the user
+        if ($user) {
+            $now = Carbon::now();
+
+            if ($user->plan_subscription_id) {
+                $user->planSubscriptionCancel();
+            }
+
+            $user->plan_id = $payment->plan->id;
+            $user->plan_interval = $payment->interval;
+            $user->plan_currency = $payment->currency;
+            $user->plan_amount = $payment->amount;
+            $user->plan_payment_processor = $payment->processor;
+            $user->plan_subscription_id = null;
+            $user->plan_subscription_status = null;
+            $user->plan_created_at = $now;
+            $user->plan_recurring_at = null;
+            $user->plan_trial_ends_at = $user->plan_trial_ends_at ? $now : null;
+            $user->plan_ends_at = $payment->interval == 'month' ? (clone $now)->addMonth() : (clone $now)->addYear();
+            $user->save();
+
+            // If a coupon was used
+            if (isset($payment->coupon->id)) {
+                $coupon = Coupon::find($payment->coupon->id);
+
+                // If a coupon was found
+                if ($coupon) {
+                    // Increase the coupon usage
+                    $coupon->increment('redeems', 1);
+                }
+            }
+
+            // Attempt to send an email notification
+            try {
+                Mail::to($user->email)->locale($user->locale)->send(new PaymentMail($payment));
+            }
+            catch (\Exception $e) {}
+        }
+
+        return redirect()->route('admin.payments.edit', $id)->with('success', __('Settings saved.'));
+    }
+
+    /**
+     * Cancel the Payment.
+     *
+     * @param Request $request
+     * @param $id
+     * @return mixed
+     */
+    public function cancelPayment(Request $request, $id)
+    {
+        $payment = Payment::where([['id', '=', $id], ['status', '=', 'pending']])->firstOrFail();
+        $payment->status = 'cancelled';
+        $payment->save();
+
+        $user = User::where('id', $payment->user_id)->first();
+
+        if ($user) {
+            // Attempt to send an email notification
+            try {
+                Mail::to($user->email)->locale($user->locale)->send(new PaymentMail($payment));
+            }
+            catch (\Exception $e) {}
+        }
+
+        return redirect()->route('admin.payments.edit', $id)->with('success', __('Settings saved.'));
+    }
+
+    /**
+     * Show the Invoice.
+     *
+     * @param Request $request
+     * @param $id
+     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\View\View
+     */
+    public function showInvoice(Request $request, $id)
+    {
+        $payment = Payment::where([['id', '=', $id], ['status', '!=', 'pending']])->firstOrFail();
+
+        // Sum the inclusive tax rates
+        $inclTaxRatesPercentage = collect($payment->tax_rates)->where('type', '=', 0)->sum('percentage');
+
+        // Sum the exclusive tax rates
+        $exclTaxRatesPercentage = collect($payment->tax_rates)->where('type', '=', 1)->sum('percentage');
+
+        return view('admin.container', ['view' => 'account.payments.invoice', 'payment' => $payment, 'inclTaxRatesPercentage' => $inclTaxRatesPercentage, 'exclTaxRatesPercentage' => $exclTaxRatesPercentage]);
+    }
+
+    /**
+     * List the plans.
+     *
+     * @param Request $request
+     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\View\View
+     */
+    public function indexPlans(Request $request)
+    {
+        $search = $request->input('search');
+        $searchBy = in_array($request->input('search_by'), ['name']) ? $request->input('search_by') : 'name';
+        $visibility = $request->input('visibility');
+        $status = $request->input('status');
+        $sortBy = in_array($request->input('sort_by'), ['id', 'name']) ? $request->input('sort_by') : 'id';
+        $sort = in_array($request->input('sort'), ['asc', 'desc']) ? $request->input('sort') : 'desc';
+        $perPage = in_array($request->input('per_page'), [10, 25, 50, 100]) ? $request->input('per_page') : config('settings.paginate');
+
+        $plans = Plan::withTrashed()
+            ->when($search, function ($query) use ($search, $searchBy) {
+                return $query->searchName($search);
+            })
+            ->when(isset($visibility) && is_numeric($visibility), function ($query) use ($visibility) {
+                return $query->ofVisibility((int)$visibility);
+            })
+            ->when(isset($status) && is_numeric($status), function ($query) use ($status) {
+                if ($status) {
+                    $query->whereNotNull('deleted_at');
+                } else {
+                    $query->whereNull('deleted_at');
+                }
+            })
+            ->orderBy($sortBy, $sort)
+            ->paginate($perPage)
+            ->appends(['search' => $search, 'search_by' => $searchBy, 'visibility' => $visibility, 'status' => $status, 'sort_by' => $sortBy, 'sort' => $sort, 'per_page' => $perPage]);
+
+        return view('admin.container', ['view' => 'admin.plans.list', 'plans' => $plans]);
+    }
+
+    /**
+     * Show the create Plan form.
+     *
+     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\View\View
+     */
+    public function createPlan()
+    {
+        $coupons = Coupon::all();
+
+        $taxRates = TaxRate::all();
+
+        return view('admin.container', ['view' => 'admin.plans.new', 'coupons' => $coupons, 'taxRates' => $taxRates]);
+    }
+
+    /**
+     * Show the edit Plan form.
+     *
+     * @param $id
+     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\View\View
+     */
+    public function editPlan($id)
+    {
+        $plan = Plan::withTrashed()->where('id', $id)->firstOrFail();
+
+        $coupons = Coupon::all();
+
+        $taxRates = TaxRate::all();
+
+        return view('admin.container', ['view' => 'admin.plans.edit', 'plan' => $plan, 'coupons' => $coupons, 'taxRates' => $taxRates]);
+    }
+
+    /**
+     * Store the Plan.
+     *
+     * @param StorePlanRequest $request
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function storePlan(StorePlanRequest $request)
+    {
+        $plan = new Plan;
+
+        $plan->name = $request->input('name');
+        $plan->description = $request->input('description');
+        if ($request->has('amount_month')) {
+            $plan->amount_month = $request->input('amount_month');
+        }
+        if ($request->has('amount_year')) {
+            $plan->amount_year = $request->input('amount_year');
+        }
+        if ($request->has('currency')) {
+            $plan->currency = $request->input('currency');
+        }
+        if ($request->has('coupons')) {
+            $plan->coupons = $request->input('coupons');
+        }
+        if ($request->has('tax_rates')) {
+            $plan->tax_rates = $request->input('tax_rates');
+        }
+        if ($request->has('trial_days')) {
+            $plan->trial_days = $request->input('trial_days');
+        }
+        if ($request->has('visibility')) {
+            $plan->visibility = $request->input('visibility');
+        }
+        if ($request->has('position')) {
+            $plan->position = $request->input('position');
+        }
+        $plan->features = $request->input('features');
+        $plan->save();
+
+        return redirect()->route('admin.plans')->with('success', __(':name has been created.', ['name' => $request->input('name')]));
+    }
+
+    /**
+     * Update the Plan.
+     *
+     * @param UpdatePlanRequest $request
+     * @param $id
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function updatePlan(UpdatePlanRequest $request, $id)
+    {
+        $plan = Plan::withTrashed()->findOrFail($id);
+
+        $plan->name = $request->input('name');
+        $plan->description = $request->input('description');
+        if (config('settings.license_type')) {
+            if (!$plan->isDefault()) {
+                if ($request->has('amount_month')) {
+                    $plan->amount_month = $request->input('amount_month');
+                }
+                if ($request->has('amount_year')) {
+                    $plan->amount_year = $request->input('amount_year');
+                }
+                if ($request->has('currency')) {
+                    $plan->currency = $request->input('currency');
+                }
+                if ($request->has('coupons')) {
+                    $plan->coupons = $request->input('coupons');
+                }
+                if ($request->has('tax_rates')) {
+                    $plan->tax_rates = $request->input('tax_rates');
+                }
+                if ($request->has('trial_days')) {
+                    $plan->trial_days = $request->input('trial_days');
+                }
+            }
+            if ($request->has('visibility')) {
+                $plan->visibility = $request->input('visibility');
+            }
+            if ($request->has('position')) {
+                $plan->position = $request->input('position');
+            }
+        }
+        $plan->features = $request->input('features');
+        $plan->save();
+
+        return redirect()->route('admin.plans.edit', $id)->with('success', __('Settings saved.'));
+    }
+
+    /**
+     * Soft delete the Plan.
+     *
+     * @param $id
+     * @return \Illuminate\Http\RedirectResponse
+     * @throws \Exception
+     */
+    public function disablePlan($id)
+    {
+        $plan = Plan::findOrFail($id);
+
+        // Do not delete the default plan
+        if ($plan->isDefault()) {
+            return redirect()->route('admin.plans.edit', $id)->with('error', __('The default plan can\'t be disabled.'));
+        }
+
+        $plan->delete();
+
+        return redirect()->route('admin.plans.edit', $id)->with('success', __('Settings saved.'));
+    }
+
+    /**
+     * Restore the Plan.
+     *
+     * @param $id
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function restorePlan($id)
+    {
+        $plan = Plan::withTrashed()->findOrFail($id);
+        $plan->restore();
+
+        return redirect()->route('admin.plans.edit', $id)->with('success', __('Settings saved.'));
+    }
+
+    /**
+     * List the Coupons.
+     *
+     * @param Request $request
+     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\View\View
+     */
+    public function indexCoupons(Request $request)
+    {
+        $search = $request->input('search');
+        $searchBy = in_array($request->input('search_by'), ['name', 'code']) ? $request->input('search_by') : 'name';
+        $type = $request->input('type');
+        $status = $request->input('status');
+        $sortBy = in_array($request->input('sort_by'), ['id', 'name', 'code']) ? $request->input('sort_by') : 'id';
+        $sort = in_array($request->input('sort'), ['asc', 'desc']) ? $request->input('sort') : 'desc';
+        $perPage = in_array($request->input('per_page'), [10, 25, 50, 100]) ? $request->input('per_page') : config('settings.paginate');
+
+        $coupons = Coupon::withTrashed()
+            ->when($search, function ($query) use ($search, $searchBy) {
+                if ($searchBy == 'code') {
+                    return $query->searchCode($search);
+                }
+                return $query->searchName($search);
+            })
+            ->when(isset($type) && is_numeric($type), function ($query) use ($type) {
+                return $query->ofType($type);
+            })
+            ->when(isset($status) && is_numeric($status), function ($query) use ($status) {
+                if ($status) {
+                    $query->whereNotNull('deleted_at');
+                } else {
+                    $query->whereNull('deleted_at');
+                }
+            })
+            ->orderBy($sortBy, $sort)
+            ->paginate($perPage)
+            ->appends(['search' => $search, 'search_by' => $searchBy, 'type' => $type, 'status' => $status, 'sort_by' => $sortBy, 'sort' => $sort, 'per_page' => $perPage]);
+
+        return view('admin.container', ['view' => 'admin.coupons.list', 'coupons' => $coupons]);
+    }
+
+    /**
+     * Show the create Coupon form.
+     *
+     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\View\View
+     */
+    public function createCoupon()
+    {
+        return view('admin.container', ['view' => 'admin.coupons.new']);
+    }
+
+    /**
+     * Show the edit Coupon form.
+     *
+     * @param $id
+     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\View\View
+     */
+    public function editCoupon($id)
+    {
+        $coupon = Coupon::where('id', $id)->withTrashed()->firstOrFail();
+
+        return view('admin.container', ['view' => 'admin.coupons.edit', 'coupon' => $coupon]);
+    }
+
+    /**
+     * Store the Coupon.
+     *
+     * @param StoreCouponRequest $request
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function storeCoupon(StoreCouponRequest $request)
+    {
+        $coupon = new Coupon;
+
+        $coupon->name = $request->input('name');
+        $coupon->code = $request->input('code');
+        $coupon->type = $request->input('type');
+        $coupon->days = $request->input('days');
+        $coupon->percentage = $request->input('type') ? 100 : $request->input('percentage');
+        $coupon->quantity = $request->input('quantity');
+
+        $coupon->save();
+
+        return redirect()->route('admin.coupons')->with('success', __(':name has been created.', ['name' => $request->input('name')]));
+    }
+
+    /**
+     * Update the Coupon.
+     *
+     * @param UpdateCouponRequest $request
+     * @param $id
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function updateCoupon(UpdateCouponRequest $request, $id)
+    {
+        $coupon = Coupon::withTrashed()->findOrFail($id);
+
+        $coupon->code = $request->input('code');
+        $coupon->days = $request->input('days');
+        $coupon->quantity = $request->input('quantity');
+
+        $coupon->save();
+
+        return redirect()->route('admin.coupons.edit', $id)->with('success', __('Settings saved.'));
+    }
+
+    /**
+     * Soft delete the Coupon.
+     *
+     * @param $id
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function disableCoupon($id)
+    {
+        $coupon = Coupon::findOrFail($id);
+        $coupon->delete();
+
+        return redirect()->route('admin.coupons.edit', $id)->with('success', __('Settings saved.'));
+    }
+
+    /**
+     * Restore the Coupon.
+     *
+     * @param $id
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function restoreCoupon($id)
+    {
+        $coupon = Coupon::withTrashed()->findOrFail($id);
+        $coupon->restore();
+
+        return redirect()->route('admin.coupons.edit', $id)->with('success', __('Settings saved.'));
+    }
+
+    /**
+     * List the Tax Rates.
+     *
+     * @param Request $request
+     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\View\View
+     */
+    public function indexTaxRates(Request $request)
+    {
+        $search = $request->input('search');
+        $searchBy = in_array($request->input('search_by'), ['name', 'code']) ? $request->input('search_by') : 'name';
+        $type = $request->input('type');
+        $status = $request->input('status');
+        $sortBy = in_array($request->input('sort_by'), ['id', 'name', 'code']) ? $request->input('sort_by') : 'id';
+        $sort = in_array($request->input('sort'), ['asc', 'desc']) ? $request->input('sort') : 'desc';
+        $perPage = in_array($request->input('per_page'), [10, 25, 50, 100]) ? $request->input('per_page') : config('settings.paginate');
+
+        $taxRates = TaxRate::withTrashed()
+            ->when($search, function ($query) use ($search, $searchBy) {
+                return $query->searchName($search);
+            })
+            ->when(isset($type) && is_numeric($type), function ($query) use ($type) {
+                return $query->ofType($type);
+            })
+            ->when(isset($status) && is_numeric($status), function ($query) use ($status) {
+                if ($status) {
+                    $query->whereNotNull('deleted_at');
+                } else {
+                    $query->whereNull('deleted_at');
+                }
+            })
+            ->orderBy($sortBy, $sort)
+            ->paginate($perPage)
+            ->appends(['search' => $search, 'search_by' => $searchBy, 'type' => $type, 'status' => $status, 'sort_by' => $sortBy, 'sort' => $sort, 'per_page' => $perPage]);
+
+        return view('admin.container', ['view' => 'admin.tax-rates.list', 'taxRates' => $taxRates]);
+    }
+
+    /**
+     * Show the create Tax Rate form.
+     *
+     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\View\View
+     */
+    public function createTaxRate()
+    {
+        return view('admin.container', ['view' => 'admin.tax-rates.new']);
+    }
+
+    /**
+     * Show the edit Tax Rate form.
+     *
+     * @param $id
+     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\View\View
+     */
+    public function editTaxRate($id)
+    {
+        $taxRate = TaxRate::where('id', $id)->withTrashed()->firstOrFail();
+
+        return view('admin.container', ['view' => 'admin.tax-rates.edit', 'taxRate' => $taxRate]);
+    }
+
+    /**
+     * Store the Tax Rate.
+     *
+     * @param StoreTaxRateRequest $request
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function storeTaxRate(StoreTaxRateRequest $request)
+    {
+        $taxRate = new TaxRate;
+
+        $taxRate->name = $request->input('name');
+        $taxRate->type = $request->input('type');
+        $taxRate->percentage = $request->input('percentage');
+        $taxRate->regions = $request->input('regions');
+
+        $taxRate->save();
+
+        return redirect()->route('admin.tax_rates')->with('success', __(':name has been created.', ['name' => $request->input('name')]));
+    }
+
+    /**
+     * Update the Tax Rate.
+     *
+     * @param UpdateTaxRateRequest $request
+     * @param $id
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function updateTaxRate(UpdateTaxRateRequest $request, $id)
+    {
+        $taxRate = TaxRate::withTrashed()->findOrFail($id);
+
+        $taxRate->regions = $request->input('regions');
+
+        $taxRate->save();
+
+        return redirect()->route('admin.tax_rates.edit', $id)->with('success', __('Settings saved.'));
+    }
+
+    /**
+     * Soft delete the Tax Rate.
+     *
+     * @param $id
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function disableTaxRate($id)
+    {
+        $taxRate = TaxRate::findOrFail($id);
+        $taxRate->delete();
+
+        return redirect()->route('admin.tax_rates.edit', $id)->with('success', __('Settings saved.'));
+    }
+
+    /**
+     * Restore the Tax Rate.
+     *
+     * @param $id
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function restoreTaxRate($id)
+    {
+        $taxRate = TaxRate::withTrashed()->findOrFail($id);
+        $taxRate->restore();
+
+        return redirect()->route('admin.tax_rates.edit', $id)->with('success', __('Settings saved.'));
+    }
 
     /**
      * List the Reports.
@@ -278,7 +1060,6 @@ class AdminController extends Controller
         $perPage = in_array($request->input('per_page'), [10, 25, 50, 100]) ? $request->input('per_page') : config('settings.paginate');
 
         $reports = Report::with('user')
-            // ->where('status', 1)
             ->when($search, function ($query) use ($search) {
                 return $query->searchUrl($search);
             })
@@ -289,16 +1070,12 @@ class AdminController extends Controller
             ->paginate($perPage)
             ->appends(['search' => $search, 'search_by' => $searchBy, 'user_id' => $userId, 'sort_by' => $sortBy, 'sort' => $sort, 'per_page' => $perPage]);
 
-        $filters = [];
-
+        $user = null;
         if ($userId) {
-            $user = User::where('id', '=', $userId)->first();
-            if ($user) {
-                $filters['user'] = $user->name;
-            }
+            $user = User::where('id', '=', $userId)->withTrashed()->first();
         }
-        $userlist = User::withTrashed()->select('*')->get();
-        return view('admin.container', ['view' => 'admin.reports.list', 'reports' => $reports, 'filters' => $filters, 'userlist' => $userlist]);
+
+        return view('admin.container', ['view' => 'admin.reports.list', 'reports' => $reports, 'user' => $user]);
     }
 
     /**
@@ -313,34 +1090,6 @@ class AdminController extends Controller
 
         return view('admin.container', ['view' => 'reports.edit', 'report' => $report]);
     }
-    
-
-    
-    /** 
-     *
-     * @param $id
-     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\View\View
-     */
-    public function permissionReport($id)
-    {
-        $report = Report::where('id', $id)->firstOrFail();
-        $report->permission = $report->permission ? 0: 1;
-        $report->save();
-        return redirect()->route('admin.reports')->with('success', __('Report permission Updated!!'));
-    }
-    
-    /** 
-     *
-     * @param $id
-     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\View\View
-     */
-    public function spermissionReport($id)
-    {
-        $report = Report::where('id', $id)->firstOrFail();
-        $report->spermission = $report->spermission ? 0: 1;
-        $report->save();
-        return redirect()->route('admin.reports')->with('success', __('Report Signature Permission Updated!!'));
-    }
 
     /**
      * Update the Report.
@@ -353,37 +1102,28 @@ class AdminController extends Controller
     {
         $report = Report::where('id', $id)->firstOrFail();
 
-        if ($request->input('currentStep') == 1) {
-            $reports = $this->reportUpdate($request, $report);
-            // Return success response
-            return response()->json([
-                'success' => true,
-                'message' => 'Report successfully stored.',
-                'reports' => Report::where('user_id', '=', $request->user()->id)
-                    ->orderBy('id', 'desc')
-                    ->limit(1)
-                    ->get(),
-                'data' => $reports['data']
-            ]);
-        } else {
-            try {
-                $this->reportUpdate($request, $report);
-            } catch (\Exception $e) {
-                return back()->with('error', __('An unexpected error has occurred, please try again.') . $e->getMessage())->withInput();
-            }
-            return back()->with('success', __('Settings saved.'));
-        }
+        $this->reportUpdate($request, $report);
+
+        return redirect()->route('admin.reports.edit', $id)->with('success', __('Settings saved.'));
     }
 
     /**
      * Delete the Report.
      *
+     * @param Request $request
      * @param $id
-     * @return \Illuminate\Http\RedirectResponse
-     * @throws \Exception
+     * @return RedirectResponse
      */
-    public function destroyReport($id)
+    public function destroyReport(Request $request, $id)
     {
+        if ($request->has('bulk')) {
+            Report::whereIn('id', array_slice(json_decode($id, true), 0, 100))->each(function ($report) use ($request) {
+                $report->delete();
+            });
+
+            return redirect()->route('admin.reports')->with('success', __(':count records have been deleted.', ['count' => $request->input('bulk')]));
+        }
+
         $report = Report::where('id', $id)->firstOrFail();
         $report->delete();
 
@@ -401,12 +1141,11 @@ class AdminController extends Controller
 
         // Mark the user as verified by admin
         $user->verified_by_admin = true;
-        $user->verification_token = null;  // Clear the token
+        $user->verification_token = null;
         $user->save();
 
         return redirect()->route('admin.users')->with('success', 'User verified successfully.');
     }
-
 
     public function approveVerifyUser($id)
     {
@@ -415,9 +1154,8 @@ class AdminController extends Controller
 
         // Set the user as verified by admin
         $user->verified_by_admin = true;
-        $user->save(); // Save the updated user status
+        $user->save();
 
-        // Redirect back to the user edit page with a success message
         return redirect()->route('admin.users', $id)
             ->with('success', __('User verification approved successfully.'));
     }
@@ -429,45 +1167,9 @@ class AdminController extends Controller
 
         // Set the user as not verified by admin
         $user->verified_by_admin = false;
-        $user->save(); // Save the updated user status
+        $user->save();
 
-        // Redirect back to the user edit page with a success message
         return redirect()->route('admin.users', $id)
             ->with('success', __('User verification disapprove successfully.'));
-    }
-
-    /**
-     * List the Reports.
-     *
-     * @param Request $request
-     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\View\View
-     */
-    public function reportCreate(Request $request)
-    {
-        // If there's no toast notification
-        if ($request->session()->get('toast') == false) {
-            // Set the session to a countable object
-            $request->session()->put('toast', []);
-        }
-
-        $search = $request->input('search');
-        $searchBy = in_array($request->input('search_by'), ['url']) ? $request->input('search_by') : 'url';
-        $result = $request->input('result');
-        $sortBy = in_array($request->input('sort_by'), ['id', 'generated_at', 'url', 'result']) ? $request->input('sort_by') : 'id';
-        $sort = in_array($request->input('sort'), ['asc', 'desc']) ? $request->input('sort') : 'desc';
-        $perPage = in_array($request->input('per_page'), [10, 25, 50, 100]) ? $request->input('per_page') : config('settings.paginate');
-
-        $reports = Report::where('user_id', $request->user()->id)
-            ->when($search, function ($query) use ($search, $searchBy) {
-                return $query->searchUrl($search);
-            })
-            ->when($result, function ($query) use ($result) {
-                return $query->ofResult($result);
-            })
-            ->orderBy($sortBy, $sort)
-            ->paginate($perPage)
-            ->appends(['search' => $search, 'search_by' => $searchBy, 'result' => $result, 'sort_by' => $sortBy, 'sort' => $sort, 'per_page' => $perPage]);
-
-        return view('admin.container', ['view' => 'admin.reports.new', 'reports' => $reports]);
     }
 }

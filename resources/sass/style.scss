@@ -62,17 +62,17 @@ body {
   border-right: 2px solid transparent;
 }
 
-.sidebar .nav-link[aria-expanded=true], .sub-menu {
-  background: $dropdown-link-hover-bg;
+.sidebar .nav-link:hover {
+  background: rgba($primary, 5%);
 }
 
-.sidebar .nav-link:hover {
-  background: $dropdown-link-hover-bg;
+.sidebar .nav-link:hover, .sidebar .nav-link:hover .sidebar-icon {
+  color: $component-active-bg;
 }
 
 .sidebar .nav-link.active {
   color: $component-active-bg;
-  background: $dropdown-link-active-bg;
+  background: rgba($primary, 10%);
   border-right: 2px solid $component-active-bg;
 }
 
@@ -85,7 +85,7 @@ body {
 }
 
 .sidebar-footer {
-  background: $dropdown-link-hover-bg;
+  background: rgba($primary, 5%);
 }
 
 /* Cookie Banner */

@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class ReportResource extends JsonResource
@@ -9,15 +10,19 @@ class ReportResource extends JsonResource
     /**
      * Transform the resource into an array.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @return array
+     * @param Request $request
+     * @return array<int|string, mixed>
      */
-    public function toArray($request)
+    public function toArray(Request $request): array
     {
         return [
             'id' => $this->id,
             'url' => $this->url,
-            'result' => $this->result,
+            'project' => $this->project,
+            'score' => $this->score,
+            'results' => $this->results,
+            'privacy' => $this->privacy,
+            'password' => ($this->password ? true : false),
             'generated_at' => $this->generated_at,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
@@ -27,10 +32,10 @@ class ReportResource extends JsonResource
     /**
      * Get any additional data that should be returned with the resource array.
      *
-     * @param  \Illuminate\Http\Request  $request
+     * @param Request $request
      * @return array
      */
-    public function with($request)
+    public function with(Request $request): array
     {
         return [
             'status' => 200

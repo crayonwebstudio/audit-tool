@@ -20,6 +20,7 @@ class Kernel extends HttpKernel
         \App\Http\Middleware\PreventRequestsDuringMaintenance::class,
         \Illuminate\Foundation\Http\Middleware\ValidatePostSize::class,
         \App\Http\Middleware\TrimStrings::class,
+        \App\Http\Middleware\NoIndexMiddleware::class,
         \Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull::class
     ];
 
@@ -68,9 +69,13 @@ class Kernel extends HttpKernel
         'signed' => \Illuminate\Routing\Middleware\ValidateSignature::class,
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
+
         'admin' => \App\Http\Middleware\AdminMiddleware::class,
+        'payment' => \App\Http\Middleware\VerifyPaymentEnabledMiddleware::class,
+        'license' => \App\Http\Middleware\LicenseMiddleware::class,
         'install' => \App\Http\Middleware\InstallMiddleware::class,
         'api.guard' => \App\Http\Middleware\ApiGuardMiddleware::class,
+        'tools' => \App\Http\Middleware\ToolsMiddleware::class,
     ];
 
     /**

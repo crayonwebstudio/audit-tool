@@ -34,6 +34,11 @@ class UpdateUserProfileRequest extends FormRequest
             'email_verified_at' => ['nullable', 'integer', 'between:0,1'],
             'tfa' => ['nullable', 'integer', 'between:0,1'],
             'password'  => ['nullable', 'string', 'min:6', 'confirmed'],
+            'avatar' => ['nullable', 'prohibited_if:remove_avatar,on', 'file', 'mimes:' . config('settings.user_avatar_format'), 'min:1', 'max:' . (1024 * config('settings.user_avatar_filesize'))],
+            'remove_avatar' => ['nullable', 'boolean'],
+            'timezone' => ['required'],
+            'plan_id' => ['sometimes'],
+            'plan_ends_at' => ['sometimes', 'nullable', 'date_format:Y-m-d']
         ];
     }
 }

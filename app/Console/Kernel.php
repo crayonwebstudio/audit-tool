@@ -14,7 +14,7 @@ class Kernel extends ConsoleKernel
      */
     protected $commands = [
         'App\Console\Commands\ClearReportsCommand',
-        'App\Console\Commands\ClearUnverifiedUsersCommand',
+        'App\Console\Commands\DeleteUnverifiedUsersCommand',
     ];
 
     /**
@@ -25,11 +25,12 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
+        $schedule->command('cache:clear')->weeklyOn(0, '01:00');
+        $schedule->command('view:clear')->weeklyOn(0, '02:00');
+        $schedule->command('auth:clear-resets')->weeklyOn(0, '03:00');
+        $schedule->command('cron:delete-unverified-users')->dailyAt('04:00');
+
         $schedule->command('cron:clear-reports')->daily();
-        $schedule->command('cron:clear-unverified-users')->dailyAt('03:00');
-        $schedule->command('cache:clear')->weeklyOn(0, '4:00');
-        $schedule->command('view:clear')->weeklyOn(0, '5:00');
-        $schedule->command('auth:clear-resets')->weeklyOn(0, '6:00');
     }
 
     /**

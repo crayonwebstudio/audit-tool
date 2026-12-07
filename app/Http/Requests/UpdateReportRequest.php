@@ -25,7 +25,15 @@ class UpdateReportRequest extends FormRequest
 
             // If the report exists
             if ($this->report) {
-               return true;
+                // If the user is an admin
+                if ($this->has('user_id') && $this->user()->role == 1) {
+                    return true;
+                }
+
+                // If the user is the owner of the report
+                if ($this->report->user_id == $this->user()->id) {
+                    return true;
+                }
             }
         }
 
@@ -39,20 +47,10 @@ class UpdateReportRequest extends FormRequest
      */
     public function rules()
     {
-        // If the user is logged-in
-        if (Auth::check()) {
-            $rules = [
-                'company' => ['required', 'string', 'max:255'], // Add company field validation
-                'contact_name' => ['required', 'string', 'max:255'], // Add contact_name field validation
-            ];
-        } else {
-            $rules = [
-                'company' => ['required', 'string', 'max:255'], // Add company field validation
-                'contact_name' => ['required', 'string', 'max:255'], // Add contact_name field validation
-                formatCaptchaFieldName() => config('settings.captcha_driver') ? ['required', 'captcha'] : [],
-            ];
-        }
-
-        return $rules;
+        return [
+            'update' => ['bail', 'sometimes'],
+            'privacy' => ['sometimes', 'required', 'integer', 'between:0,2'],
+            'password' => [(in_array($this->input('privacy'), [0, 1]) ? 'nullable' : 'sometimes'), 'string', 'min:1', 'max:128'],
+        ];
     }
 }

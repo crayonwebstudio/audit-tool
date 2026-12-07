@@ -17,21 +17,12 @@ class Report extends Model
      *
      * @var array
      */
-    // Define the casts for specific fields
     protected $casts = [
-        'user_id'       => 'integer',       // Cast `user_id` as integer (bigint in MySQL)
-        'url'           => 'string',        // `url` as a string (varchar)
-        'result'        => 'integer',       // `result` as boolean (tinyint is often used for boolean values in MySQL)
-        'company'       => 'string',        // `company` as string (varchar)
-        'contact_name'  => 'string',        // `contact_name` as string (varchar)
-        'web_type'      => 'string',        // `web_type` as string (text)
-        'web_goals'     => 'string',        // `web_goals` as string (text)
-        'comments'      => 'string',        // `comments` as string (text)
-        'status'        => 'integer',       // `status` as integer (int)
-        'generated_at'  => 'datetime',      // `generated_at` as datetime (timestamp)
-        'created_at'    => 'datetime',      // `created_at` as datetime (timestamp)
-        'updated_at'    => 'datetime',      // `updated_at` as datetime (timestamp)
-        'reportdata'    => 'string',      // `updated_at` as datetime (timestamp)
+        'generated_at' => 'datetime',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+        'deleted_at' => 'datetime',
+        'results' => 'array'
     ];
 
     public $categories = [
@@ -51,6 +42,15 @@ class Report extends Model
         return $query->where('url', 'like', '%' . cleanUrl($value) . '%');
     }
 
+    /**
+     * @param Builder $query
+     * @param $value
+     * @return Builder
+     */
+    public function scopeSearchProject(Builder $query, $value)
+    {
+        return $query->where('project', 'like', '%' . $value . '%');
+    }
 
     /**
      * @param Builder $query
@@ -62,21 +62,30 @@ class Report extends Model
         return $query->where('user_id', '=', $value);
     }
 
+    /**
+     * @param Builder $query
+     * @param $value
+     * @return Builder
+     */
+    public function scopeOfProject(Builder $query, $value)
+    {
+        return $query->where('project', '=', $value);
+    }
 
     /**
      * @param Builder $query
      * @param $value
      * @return Builder
      */
-    public function scopeOfResult(Builder $query, $value)
+    public function scopeOfScore(Builder $query, $value)
     {
         if ($value == 'good') {
-            return $query->where('result', '>', 79);
+            return $query->where('score', '>', 79);
         } elseif ($value == 'decent') {
-            return $query->where([['result', '>=', 49], ['result', '<=', 79]]);
+            return $query->where([['score', '>=', 49], ['score', '<=', 79]]);
         }
 
-        return $query->where('result', '<', 49);
+        return $query->where('score', '<', 49);
     }
 
     /**
@@ -95,17 +104,24 @@ class Report extends Model
     public function getTotalScoreAttribute()
     {
         $points = 0;
+        foreach ($this->results as $key => $value) {
+            $points += config('settings.report_score_' . $value['importance']);
+        }
 
         return $points;
     }
 
     /**
-     * Get the current score.
+     * Get the report score.
      */
-    public function getScoreAttribute()
+    public function getReportScoreAttribute()
     {
         $points = 0;
-
+        foreach ($this->results as $key => $value) {
+            if ($value['passed']) {
+                $points += config('settings.report_score_' . $value['importance']);
+            }
+        }
 
         return $points;
     }
@@ -116,7 +132,11 @@ class Report extends Model
     public function getHighIssuesCountAttribute()
     {
         $count = 0;
-
+        foreach ($this->results as $key => $value) {
+            if (!$value['passed'] && $value['importance'] == 'high') {
+                $count += 1;
+            }
+        }
 
         return $count;
     }
@@ -127,6 +147,11 @@ class Report extends Model
     public function getMediumIssuesCountAttribute()
     {
         $count = 0;
+        foreach ($this->results as $key => $value) {
+            if (!$value['passed'] && $value['importance'] == 'medium') {
+                $count += 1;
+            }
+        }
 
         return $count;
     }
@@ -137,6 +162,11 @@ class Report extends Model
     public function getLowIssuesCountAttribute()
     {
         $count = 0;
+        foreach ($this->results as $key => $value) {
+            if (!$value['passed'] && $value['importance'] == 'low') {
+                $count += 1;
+            }
+        }
 
         return $count;
     }
@@ -147,7 +177,11 @@ class Report extends Model
     public function getNonIssuesCountAttribute()
     {
         $count = 0;
-
+        foreach ($this->results as $key => $value) {
+            if ($value['passed']) {
+                $count += 1;
+            }
+        }
 
         return $count;
     }
@@ -157,7 +191,7 @@ class Report extends Model
      */
     public function getTotalTestsCountAttribute()
     {
-        return $this->result;
+        return count($this->results);
     }
 
     /**
@@ -166,7 +200,14 @@ class Report extends Model
     public function getHighIssuesSeoCountAttribute()
     {
         $count = 0;
-
+        foreach ($this->results as $key => $value) {
+            // If the result key exists under a category
+            if (in_array($key, $this->categories['seo'])) {
+                if (!$value['passed'] && $value['importance'] == 'high') {
+                    $count += 1;
+                }
+            }
+        }
 
         return $count;
     }
@@ -177,7 +218,14 @@ class Report extends Model
     public function getHighIssuesPerformanceCountAttribute()
     {
         $count = 0;
-
+        foreach ($this->results as $key => $value) {
+            // If the result key exists under a category
+            if (in_array($key, $this->categories['performance'])) {
+                if (!$value['passed'] && $value['importance'] == 'high') {
+                    $count += 1;
+                }
+            }
+        }
 
         return $count;
     }
@@ -188,7 +236,14 @@ class Report extends Model
     public function getHighIssuesSecurityCountAttribute()
     {
         $count = 0;
-
+        foreach ($this->results as $key => $value) {
+            // If the result key exists under a category
+            if (in_array($key, $this->categories['security'])) {
+                if (!$value['passed'] && $value['importance'] == 'high') {
+                    $count += 1;
+                }
+            }
+        }
 
         return $count;
     }
@@ -199,6 +254,14 @@ class Report extends Model
     public function getHighIssuesMiscellaneousCountAttribute()
     {
         $count = 0;
+        foreach ($this->results as $key => $value) {
+            // If the result key exists under a category
+            if (in_array($key, $this->categories['miscellaneous'])) {
+                if (!$value['passed'] && $value['importance'] == 'high') {
+                    $count += 1;
+                }
+            }
+        }
 
         return $count;
     }
@@ -209,7 +272,14 @@ class Report extends Model
     public function getMediumIssuesSeoCountAttribute()
     {
         $count = 0;
-
+        foreach ($this->results as $key => $value) {
+            // If the result key exists under a category
+            if (in_array($key, $this->categories['seo'])) {
+                if (!$value['passed'] && $value['importance'] == 'medium') {
+                    $count += 1;
+                }
+            }
+        }
 
         return $count;
     }
@@ -220,7 +290,14 @@ class Report extends Model
     public function getMediumIssuesPerformanceCountAttribute()
     {
         $count = 0;
-
+        foreach ($this->results as $key => $value) {
+            // If the result key exists under a category
+            if (in_array($key, $this->categories['performance'])) {
+                if (!$value['passed'] && $value['importance'] == 'medium') {
+                    $count += 1;
+                }
+            }
+        }
 
         return $count;
     }
@@ -231,6 +308,14 @@ class Report extends Model
     public function getMediumIssuesSecurityCountAttribute()
     {
         $count = 0;
+        foreach ($this->results as $key => $value) {
+            // If the result key exists under a category
+            if (in_array($key, $this->categories['security'])) {
+                if (!$value['passed'] && $value['importance'] == 'medium') {
+                    $count += 1;
+                }
+            }
+        }
 
         return $count;
     }
@@ -241,7 +326,14 @@ class Report extends Model
     public function getMediumIssuesMiscellaneousCountAttribute()
     {
         $count = 0;
-
+        foreach ($this->results as $key => $value) {
+            // If the result key exists under a category
+            if (in_array($key, $this->categories['miscellaneous'])) {
+                if (!$value['passed'] && $value['importance'] == 'medium') {
+                    $count += 1;
+                }
+            }
+        }
 
         return $count;
     }
@@ -252,6 +344,14 @@ class Report extends Model
     public function getLowIssuesSeoCountAttribute()
     {
         $count = 0;
+        foreach ($this->results as $key => $value) {
+            // If the result key exists under a category
+            if (in_array($key, $this->categories['seo'])) {
+                if (!$value['passed'] && $value['importance'] == 'low') {
+                    $count += 1;
+                }
+            }
+        }
 
         return $count;
     }
@@ -262,7 +362,14 @@ class Report extends Model
     public function getLowIssuesPerformanceCountAttribute()
     {
         $count = 0;
-
+        foreach ($this->results as $key => $value) {
+            // If the result key exists under a category
+            if (in_array($key, $this->categories['performance'])) {
+                if (!$value['passed'] && $value['importance'] == 'low') {
+                    $count += 1;
+                }
+            }
+        }
 
         return $count;
     }
@@ -273,7 +380,14 @@ class Report extends Model
     public function getLowIssuesSecurityCountAttribute()
     {
         $count = 0;
-
+        foreach ($this->results as $key => $value) {
+            // If the result key exists under a category
+            if (in_array($key, $this->categories['security'])) {
+                if (!$value['passed'] && $value['importance'] == 'low') {
+                    $count += 1;
+                }
+            }
+        }
 
         return $count;
     }
@@ -284,7 +398,14 @@ class Report extends Model
     public function getLowIssuesMiscellaneousCountAttribute()
     {
         $count = 0;
-
+        foreach ($this->results as $key => $value) {
+            // If the result key exists under a category
+            if (in_array($key, $this->categories['miscellaneous'])) {
+                if (!$value['passed'] && $value['importance'] == 'low') {
+                    $count += 1;
+                }
+            }
+        }
 
         return $count;
     }
@@ -298,11 +419,27 @@ class Report extends Model
     }
 
     /**
+     * Get the URL in full.
+     */
+    public function getFullUrlAttribute()
+    {
+        return $this['results']['seo_friendly_url']['value'];
+    }
+
+    /**
      * Set the url attribute.
      */
     public function setUrlAttribute($value)
     {
         $this->attributes['url'] = cleanUrl($value);
+    }
+
+    /**
+     * Set the project attribute
+     */
+    public function setProjectAttribute($value)
+    {
+        $this->attributes['project'] = parse_url(str_replace(['https://www.', 'http://www.'], ['https://', 'http://'], $value), PHP_URL_HOST);
     }
 
     /**
@@ -313,6 +450,15 @@ class Report extends Model
         return parse_url('http://' . $this->url, PHP_URL_HOST);
     }
 
+    /**
+     * Encrypt the report's password.
+     *
+     * @param $value
+     */
+    public function setPasswordAttribute($value)
+    {
+        $this->attributes['password'] = $value ? Crypt::encryptString($value) : null;
+    }
 
     /**
      * Decrypt the report's password.

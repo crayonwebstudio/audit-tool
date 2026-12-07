@@ -70,7 +70,7 @@ $success:       lighten($green, 5%) !default;
 $info:          $cyan !default;
 $warning:       $yellow !default;
 $danger:        saturate(lighten($red, 7%), 15%) !default;
-$light:         $gray-100 !default;
+$light:         $gray-200 !default;
 $dark:          $gray-800 !default;
 
 $theme-colors: () !default;
@@ -491,7 +491,7 @@ $input-focus-color:                     $input-color !default;
 $input-focus-width:                     $input-btn-focus-width !default;
 $input-focus-box-shadow:                $input-btn-focus-box-shadow !default;
 
-$input-placeholder-color:               $gray-600 !default;
+$input-placeholder-color:               darken($body-color, 45%) !default;
 $input-plaintext-color:                 $body-color !default;
 
 $input-height-border:                   $input-border-width * 2 !default;
@@ -777,10 +777,10 @@ $dropdown-box-shadow:               0 .5rem 1rem rgba($black, .175) !default;
 
 $dropdown-link-color:               $gray-900 !default;
 $dropdown-link-hover-color:         lighten($gray-900, 7.5%) !default;
-$dropdown-link-hover-bg:            rgba($primary, 5%) !default;
+$dropdown-link-hover-bg:            $gray-200 !default;
 
 $dropdown-link-active-color:        lighten($gray-900, 12.5%) !default;
-$dropdown-link-active-bg:           rgba($primary, 10%) !default;
+$dropdown-link-active-bg:           $gray-300 !default;
 
 $dropdown-link-disabled-color:      $gray-600 !default;
 

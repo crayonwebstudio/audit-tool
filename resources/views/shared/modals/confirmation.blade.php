@@ -17,7 +17,12 @@
 
                     @csrf
 
-                    <button type="submit" id="modal-button"></button>
+                    <button type="submit" id="modal-button" class="position-relative" data-button-loader>
+                        <span class="position-absolute top-0 right-0 bottom-0 left-0 d-flex align-items-center justify-content-center">
+                            <span class="d-none spinner-border spinner-border-sm width-4 height-4" role="status"></span>
+                        </span>
+                        <span class="spinner-text"></span>&#8203;
+                    </button>
                 </form>
             </div>
         </div>

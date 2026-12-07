@@ -31,15 +31,17 @@ class StoreReportRequest extends FormRequest
         // If the user is logged-in
         if (Auth::check()) {
             $rules = [
-                'url' => ['bail', 'required', 'max:2048', 'url', new ValidateBadWordsRule()],
-                'company' => ['required', 'string', 'max:255'], // Add company field validation
-                'contact_name' => ['required', 'string', 'max:255'], // Add contact_name field validation
+                'url' => ['bail', 'required', 'max:2048', 'url', new ValidateBadWordsRule(), new ReportLimitGateRule($this->user())],
+                'sitemap' => ['nullable', 'integer', 'between:0,1'],
+                'privacy' => ['nullable', 'integer', 'between:0,2'],
+                'password' => [Rule::requiredIf($this->input('privacy') == 2), 'nullable', 'string', 'min:1', 'max:128'],
             ];
         } else {
             $rules = [
                 'url' => ['bail', 'required', 'max:2048', 'url', new ValidateBadWordsRule()],
-                'company' => ['required', 'string', 'max:255'], // Add company field validation
-                'contact_name' => ['required', 'string', 'max:255'], // Add contact_name field validation
+                'sitemap' => [new FieldNotPresentRule()],
+                'privacy' => ['nullable', 'integer', 'between:0,2'],
+                'password' => [new FieldNotPresentRule()],
                 formatCaptchaFieldName() => config('settings.captcha_driver') ? ['required', 'captcha'] : [],
             ];
         }

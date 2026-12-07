@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Observers\UserObserver;
+use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Schema;
@@ -25,14 +28,17 @@ class AppServiceProvider extends ServiceProvider
      *
      * @return void
      */
-    public function boot()
+    public function boot(Request $request)
     {
         if(config('settings.force_https')) {
-            \URL::forceScheme('https');
+            // If the request comes from a remote source
+            if (parse_url(config('app.url'), PHP_URL_HOST) == $request->getHost()) {
+                \URL::forceScheme('https');
+            }
         }
 
         Paginator::useBootstrap();
 
-        // User::observe(UserObserver::class);
+        User::observe(UserObserver::class);
     }
 }

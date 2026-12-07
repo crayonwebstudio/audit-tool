@@ -24,7 +24,8 @@ class UpdateUserPreferencesRequest extends FormRequest
     public function rules()
     {
         return [
-            'brand_logo' => ['nullable', 'url', 'max:2048'],
+            'brand_logo' => ['nullable', 'prohibited_if:remove_brand_logo,on', 'file', 'mimes:' . config('settings.user_avatar_format'), 'min:1', 'max:' . (1024 * config('settings.user_avatar_filesize'))],
+            'remove_brand_logo' => ['nullable', 'boolean'],
             'brand_name' => ['nullable', 'string', 'max:128'],
             'brand_url' => ['nullable', 'url', 'max:2048'],
             'brand_email' => ['nullable', 'string', 'email', 'max:255'],

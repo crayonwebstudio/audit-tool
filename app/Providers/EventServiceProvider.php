@@ -2,34 +2,32 @@
 
 namespace App\Providers;
 
+use Illuminate\Support\Facades\Event;
 use Illuminate\Auth\Events\Registered;
-use Illuminate\Auth\Events\Verified;  // Import Verified event
+use Illuminate\Auth\Events\Verified;
+use App\Listeners\SendAdminUserVerifiedEmail;
 use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
-use App\Listeners\SendAdminUserVerifiedEmail;  // Import the listener to send admin notification
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 
 class EventServiceProvider extends ServiceProvider
 {
     /**
-     * The event listener mappings for your application.
+     * The event listener mappings for the application.
      *
      * @var array
      */
     protected $listen = [
-        // Send email verification notification when a user registers
         Registered::class => [
             SendEmailVerificationNotification::class,
         ],
 
         // Notify admin when a user successfully verifies their email
         Verified::class => [
-            SendAdminUserVerifiedEmail::class,  // Listener for verified event
+            SendAdminUserVerifiedEmail::class,
         ],
-
-        // Socialite providers (if you're using social login integrations)
         \SocialiteProviders\Manager\SocialiteWasCalled::class => [
-            \SocialiteProviders\Azure\AzureExtendSocialite::class . '@handle',
-            \SocialiteProviders\Apple\AppleExtendSocialite::class . '@handle'
+            \SocialiteProviders\Azure\AzureExtendSocialite::class.'@handle',
+            \SocialiteProviders\Apple\AppleExtendSocialite::class.'@handle'
         ],
     ];
 

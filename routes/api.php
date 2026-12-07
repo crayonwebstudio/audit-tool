@@ -12,6 +12,17 @@
 */
 
 Route::prefix('v1')->middleware(['auth:api', 'throttle:240'])->group(function () {
+    Route::apiResource('projects', 'API\ProjectController', [
+        'parameters' => [
+            'projects' => 'project'
+        ],
+        'only' => [
+            'index',
+            'destroy'
+        ],
+        'as' => 'api'
+    ])->middleware('api.guard');
+
     Route::apiResource('reports', 'API\ReportController', [
         'parameters' => [
             'reports' => 'id'
@@ -25,8 +36,15 @@ Route::prefix('v1')->middleware(['auth:api', 'throttle:240'])->group(function ()
         ],
         'as' => 'api'
     ])->middleware('api.guard');
+});
 
-    Route::fallback(function () {
-        return response()->json(['message' => __('Resource not found.'), 'status' => 404], 404);
-    });
+Route::get('v1/status', function () {
+    return response()->json([
+        'message' => __('Online.'),
+        'status' => 200
+    ], 200);
+});
+
+Route::fallback(function () {
+    return response()->json(['message' => __('Resource not found.'), 'status' => 404], 404);
 });

@@ -20,6 +20,6 @@
 {{-- Salutation --}}
 @lang('Regards'),
 
-{{ config('app.name') }}
+{{ config('settings.title') }}
 
 @endcomponent

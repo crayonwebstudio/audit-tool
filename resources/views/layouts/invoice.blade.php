@@ -4,6 +4,6 @@
     <body class="d-flex flex-column">
         @yield('content')
 
-        @include('shared.footer', ['lightweight' => true])
+        @include('shared.footer', ['footer' => ['menu' => ['removed' => true]]])
     </body>
 @endsection

@@ -39,8 +39,16 @@ class ReportPolicy
      * @param  \App\Models\User  $user
      * @return mixed
      */
-    public function create(User $user)
+    public function create(User $user): bool
     {
+        if ($user->active_plan->features->reports == -1) {
+            return true;
+        } elseif($user->active_plan->features->reports > 0) {
+            if ($user->reportsCount < $user->active_plan->features->reports) {
+                return true;
+            }
+        }
+
         return false;
     }
 

@@ -8,5 +8,9 @@
     <div>
         <h5 class="mt-4 text-center">{{ __('Feature locked') }}</h5>
         <p class="text-center text-muted">{{ __('Upgrade your account to unlock this feature.') }}</p>
+
+        <div class="text-center mt-5">
+            <a href="{{ route('pricing') }}" class="btn btn-primary">{{ __('Upgrade') }}</a>
+        </div>
     </div>
 </div>

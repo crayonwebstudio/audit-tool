@@ -7,21 +7,29 @@ return [
     | Server Requirements
     |--------------------------------------------------------------------------
     */
-    'php_version' => '8.0.2',
+    'php_version' => '8.2.0',
 
     'extensions' => [
         'php' => [
             'BCMath',
             'Ctype',
+            'cURL',
+            'DOM',
+            'Exif',
             'Fileinfo',
+            'Filter',
+            'GD',
+            'Hash',
+            'Intl',
             'JSON',
             'Mbstring',
             'OpenSSL',
+            'PCRE',
             'PDO',
+            'Session',
+            'Sodium',
             'Tokenizer',
             'XML',
-            'GD',
-            'cURL'
         ],
         'apache' => [
             'mod_rewrite',
@@ -42,6 +50,7 @@ return [
                 'bootstrap/cache',
                 'lang',
                 'public/uploads/brand',
+                'public/uploads/users',
                 'storage',
                 'storage/framework',
                 'storage/framework/cache',

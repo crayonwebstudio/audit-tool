@@ -15,7 +15,7 @@
         <form action="{{ route('admin.settings', 'email') }}" method="post" enctype="multipart/form-data">
             @csrf
 
-            <div class="form-group d-none">
+            <div class="form-group">
                 <label for="i-email-driver">{{ __('Driver') }}</label>
                 <select name="email_driver" id="i-email-driver" class="custom-select{{ $errors->has('email_driver') ? ' is-invalid' : '' }}">
                     @foreach(['smtp' => 'SMTP', 'sendmail' => 'Sendmail', 'log' => 'Log'] as $key => $value)

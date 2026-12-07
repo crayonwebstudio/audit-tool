@@ -2,9 +2,10 @@
 
 namespace App\Rules;
 
-use Illuminate\Contracts\Validation\Rule;
+use Closure;
+use Illuminate\Contracts\Validation\ValidationRule;
 
-class ValidateReportPasswordRule implements Rule
+class ValidateReportPasswordRule implements ValidationRule
 {
     /**
      * @var
@@ -23,28 +24,14 @@ class ValidateReportPasswordRule implements Rule
     }
 
     /**
-     * Determine if the validation rule passes.
+     * Run the validation rule.
      *
-     * @param  string  $attribute
-     * @param  mixed  $value
-     * @return bool
+     * @param  \Closure(string): \Illuminate\Translation\PotentiallyTranslatedString  $fail
      */
-    public function passes($attribute, $value)
+    public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if ($this->report->password == $value) {
-            return true;
+        if ($value != $this->report->password) {
+            $fail(__('The entered password is not correct.'));
         }
-
-        return false;
-    }
-
-    /**
-     * Get the validation error message.
-     *
-     * @return string
-     */
-    public function message()
-    {
-        return __('The entered password is not correct.');
     }
 }

@@ -6,18 +6,77 @@
 
 <div class="d-print-none">
     @if(Auth::check() && Auth::user()->id == $report->user_id)
-    @include('shared.breadcrumbs', ['breadcrumbs' => [
-    ['url' => route('dashboard'), 'title' => __('Home')],
-    ['url' => route('reports', ['project' => $report->project]), 'title' => __('Reports')],
-    ['title' => __('Report')]
-    ]])
+        @include('shared.breadcrumbs', ['breadcrumbs' => [
+            ['url' => route('dashboard'), 'title' => __('Home')],
+            ['url' => route('reports', ['project' => $report->project]), 'title' => __('Reports')],
+            ['title' => __('Report')]
+        ]])
     @else
-    @include('shared.breadcrumbs', ['breadcrumbs' => [
-    ['url' => route('dashboard'), 'title' => __('Home')],
-    ['title' => __('Report')]
-    ]])
+        @include('shared.breadcrumbs', ['breadcrumbs' => [
+            ['url' => route('dashboard'), 'title' => __('Home')],
+            ['title' => __('Report')]
+        ]])
     @endif
 </div>
+
+@if($report->user_id == 0 || $report->user->cannot('whiteLabelReports', ['App\Models\User']))
+    <div class="d-none d-print-block border-bottom pb-3 mb-3">
+        <div class="row">
+            <div class="col">
+                <div class="row no-gutters">
+                    <div class="col-auto d-flex align-items-center">
+                        <img src="{{ asset('uploads/brand/' . (config('settings.dark_mode') == 1 ? config('settings.logo_dark') : config('settings.logo'))) }}" class="height-10 {{ (__('lang_dir') == 'rtl' ? 'ml-3' : 'mr-3') }}">
+                    </div>
+                    <div class="col d-flex align-items-center">
+                        <div class="">
+                            <div class="font-weight-bold">{{ config('settings.title') }}</div>
+
+                            <div><a href="{{ route('home') }}" rel="nofollow noreferrer noopener" target="_blank" class="text-decoration-none">{{ route('home') }}</a></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+@endcan
+
+@if($report->user_id != 0 && $report->user->can('brandReports', ['App\Models\User', $report->user]))
+    <div class="d-none d-print-block border-bottom pb-3 mb-3">
+        <div class="row">
+            <div class="col">
+                <div class="row no-gutters">
+                    <div class="col-auto d-flex align-items-center">
+                        <img src="{{ $report->user->brandLogoUrl }}" class="height-10 {{ (__('lang_dir') == 'rtl' ? 'ml-3' : 'mr-3') }}">
+                    </div>
+                    <div class="col d-flex align-items-center">
+                        <div class="">
+                            @if(isset($report->user->brand_information->name) && $report->user->brand_information->name)
+                                <div class="font-weight-bold">{{ $report->user->brand_information->name }}</div>
+                            @endif
+
+                            @if(isset($report->user->brand_information->url) && $report->user->brand_information->url)
+                                <div><a href="{{ $report->user->brand_information->url }}" rel="nofollow noreferrer noopener" target="_blank" class="text-decoration-none">{{ $report->user->brand_information->url }}</a></div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-auto d-flex align-items-center {{ (__('lang_dir') == 'rtl' ? 'text-left' : 'text-right') }}">
+                <div>
+                    @if(isset($report->user->brand_information->email) && $report->user->brand_information->email)
+                        <div><a href="mailto:{{ $report->user->brand_information->email }}" class="text-secondary text-decoration-none">{{ $report->user->brand_information->email }}</a></div>
+                    @endif
+
+                    @if(isset($report->user->brand_information->phone) && $report->user->brand_information->phone)
+                        <div><a href="tel:{{ $report->user->brand_information->phone }}" class="text-secondary text-decoration-none">{{ $report->user->brand_information->phone }}</a></div>
+                    @endif
+                </div>
+            </div>
+        </div>
+    </div>
+@endcan
+
 <div class="d-flex align-items-end mb-3">
     <h1 class="h2 mb-0 flex-grow-1 text-truncate">{{ $report->url }}</h1>
 
@@ -28,151 +87,280 @@
 
                 @include('reports.partials.menu')
             </div>
+
+            @if(Auth::check() && Auth::user()->id == $report->user_id)
+                <div class="col">
+                    <form action="{{ route('reports.edit', ['id' => $report->id]) }}" method="post" enctype="multipart/form-data">
+                        @csrf
+
+                        <input name="update" type="hidden" value="true">
+
+                        <button type="submit" class="btn text-secondary d-flex align-items-center position-relative" data-tooltip="true" title="{{ __('Refresh') }}" data-button-loader>
+                            <span class="position-absolute top-0 right-0 bottom-0 left-0 d-flex align-items-center justify-content-center">
+                                <span class="d-none spinner-border spinner-border-sm width-4 height-4" role="status"></span>
+                            </span>
+                            @include('icons.refresh', ['class' => 'fill-current width-4 height-4 spinner-text'])&#8203;
+                        </button>
+                    </form>
+                </div>
+            @endif
+
+            <div class="col">
+                <a class="btn text-secondary d-flex align-items-center" onclick="window.print();" data-tooltip="true" title="{{ __('Print') }}">@include('icons.print', ['class' => 'fill-current width-4 height 4'])&#8203;</a>
+            </div>
         </div>
     </div>
 </div>
 
 @if (request()->session()->get('error'))
-<div class="alert alert-danger alert-dismissible fade show" role="alert">
-    {{ request()->session()->get('error') }}
-    <button type="button" class="close d-flex align-items-center justify-content-center width-12 height-12 p-0" data-dismiss="alert" aria-label="{{ __('Close') }}">
-        <span aria-hidden="true" class="d-flex align-items-center">@include('icons.close', ['class' => 'fill-current width-4 height-4'])</span>
-    </button>
-</div>
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        {{ request()->session()->get('error') }}
+        <button type="button" class="close d-flex align-items-center justify-content-center width-12 height-12 p-0" data-dismiss="alert" aria-label="{{ __('Close') }}">
+            <span aria-hidden="true" class="d-flex align-items-center">@include('icons.close', ['class' => 'fill-current width-4 height-4'])</span>
+        </button>
+    </div>
 @endif
+
+<div class="d-print-none d-flex position-relative mb-3 position-xl-sticky sticky-top @auth top-lg-0 @else top-0 top-xl-18 @endauth z-1000">
+    <nav class="navbar navbar-expand-xl navbar-light w-100 p-0 bg-base-0 rounded shadow-sm">
+        <div class="d-flex align-items-center d-xl-none px-3 py-3 font-weight-medium text-muted">
+            {{ __('Menu') }}
+        </div>
+        <button class="navbar-toggler border-0 py-2 collapsed {{ (__('lang_dir') == 'rtl' ? 'mr-auto' : 'ml-auto') }}" type="button" data-toggle="collapse" data-target="#reports-navbar" aria-controls="reports-navbar" aria-expanded="false" aria-label="{{ __('Toggle navigation') }}">
+            <span class="navbar-toggler-icon my-1"></span>
+        </button>
+
+        <div class="collapse navbar-collapse border-top border-top-xl-0 @auth scroll-margin-top-22 scroll-margin-top-lg-4 scroll-margin-top-xl-18 @else scroll-margin-top-22 scroll-margin-top-xl-36 @endauth" id="reports-navbar">
+            <ul class="navbar-nav flex-wrap justify-content-around w-100">
+                <li class="nav-item">
+                    <a class="nav-link d-flex align-items-center font-weight-medium py-3 px-3" href="#overview">
+                        <span class="d-flex align-items-center">@include('icons.list-alt', ['class' => 'fill-current width-4 height-4 '.(__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2')])</span>
+                        <span>{{ __('Overview') }}</span>
+                    </a>
+                </li>
+
+                <li class="{{ (__('lang_dir') == 'rtl' ? 'border-left-lg' : 'border-right-lg') }} "></li>
+
+                <li class="nav-item">
+                    <a class="nav-link d-flex align-items-center font-weight-medium py-3 px-3" href="#seo">
+                        <span class="d-flex align-items-center">@include('icons.search', ['class' => 'fill-current width-4 height-4 '.(__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2')])</span>
+                        <span>{{ __('SEO') }}</span>
+                        @if($report->highIssuesSeoCount)
+                            <span class="badge badge-danger {{ (__('lang_dir') == 'rtl' ? 'mr-2' : 'ml-2') }}">{{ number_format($report->highIssuesSeoCount, 0, __('.'), __(',')) }}</span>
+                        @endif
+                        @if($report->mediumIssuesSeoCount)
+                            <span class="badge badge-warning {{ (__('lang_dir') == 'rtl' ? 'mr-2' : 'ml-2') }}">{{ number_format($report->mediumIssuesSeoCount, 0, __('.'), __(',')) }}</span>
+                        @endif
+                        @if($report->lowIssuesSeoCount)
+                            <span class="badge badge-secondary {{ (__('lang_dir') == 'rtl' ? 'mr-2' : 'ml-2') }}">{{ number_format($report->lowIssuesSeoCount, 0, __('.'), __(',')) }}</span>
+                        @endif
+                    </a>
+                </li>
+
+                <li class="{{ (__('lang_dir') == 'rtl' ? 'border-left-lg' : 'border-right-lg') }} "></li>
+
+                <li class="nav-item">
+                    <a class="nav-link d-flex align-items-center font-weight-medium py-3 px-3" href="#performance">
+                        <span class="d-flex align-items-center">@include('icons.speed', ['class' => 'fill-current width-4 height-4 '.(__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2')])</span>
+                        <span>{{ __('Performance') }}</span>
+                        @if($report->highIssuesPerformanceCount)
+                            <span class="badge badge-danger {{ (__('lang_dir') == 'rtl' ? 'mr-2' : 'ml-2') }}">{{ number_format($report->highIssuesPerformanceCount, 0, __('.'), __(',')) }}</span>
+                        @endif
+                        @if($report->mediumIssuesPerformanceCount)
+                            <span class="badge badge-warning {{ (__('lang_dir') == 'rtl' ? 'mr-2' : 'ml-2') }}">{{ number_format($report->mediumIssuesPerformanceCount, 0, __('.'), __(',')) }}</span>
+                        @endif
+                        @if($report->lowIssuesPerformanceCount)
+                            <span class="badge badge-secondary {{ (__('lang_dir') == 'rtl' ? 'mr-2' : 'ml-2') }}">{{ number_format($report->lowIssuesPerformanceCount, 0, __('.'), __(',')) }}</span>
+                        @endif
+                    </a>
+                </li>
+
+                <li class="{{ (__('lang_dir') == 'rtl' ? 'border-left-lg' : 'border-right-lg') }} "></li>
+
+                <li class="nav-item">
+                    <a class="nav-link d-flex align-items-center font-weight-medium py-3 px-3" href="#security">
+                        <span class="d-flex align-items-center">@include('icons.health-and-guard', ['class' => 'fill-current width-4 height-4 '.(__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2')])</span>
+                        <span>{{ __('Security') }}</span>
+                        @if($report->highIssuesSecurityCount)
+                            <span class="badge badge-danger {{ (__('lang_dir') == 'rtl' ? 'mr-2' : 'ml-2') }}">{{ number_format($report->highIssuesSecurityCount, 0, __('.'), __(',')) }}</span>
+                        @endif
+                        @if($report->mediumIssuesSecurityCount)
+                            <span class="badge badge-warning {{ (__('lang_dir') == 'rtl' ? 'mr-2' : 'ml-2') }}">{{ number_format($report->mediumIssuesSecurityCount, 0, __('.'), __(',')) }}</span>
+                        @endif
+                        @if($report->lowIssuesSecurityCount)
+                            <span class="badge badge-secondary {{ (__('lang_dir') == 'rtl' ? 'mr-2' : 'ml-2') }}">{{ number_format($report->lowIssuesSecurityCount, 0, __('.'), __(',')) }}</span>
+                        @endif
+                    </a>
+                </li>
+
+                <li class="{{ (__('lang_dir') == 'rtl' ? 'border-left-lg' : 'border-right-lg') }} "></li>
+
+                <li class="nav-item {{ Route::currentRouteName() == 'stats.overview' ? 'active' : '' }}">
+                    <a class="nav-link d-flex align-items-center font-weight-medium py-3 px-3" href="#miscellaneous">
+                        <span class="d-flex align-items-center">@include('icons.category', ['class' => 'fill-current width-4 height-4 '.(__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2')])</span>
+                        <span>{{ __('Miscellaneous') }}</span>
+                        @if($report->highIssuesMiscellaneousCount)
+                            <span class="badge badge-danger {{ (__('lang_dir') == 'rtl' ? 'mr-2' : 'ml-2') }}">{{ number_format($report->highIssuesMiscellaneousCount, 0, __('.'), __(',')) }}</span>
+                        @endif
+                        @if($report->mediumIssuesMiscellaneousCount)
+                            <span class="badge badge-warning {{ (__('lang_dir') == 'rtl' ? 'mr-2' : 'ml-2') }}">{{ number_format($report->mediumIssuesMiscellaneousCount, 0, __('.'), __(',')) }}</span>
+                        @endif
+                        @if($report->lowIssuesMiscellaneousCount)
+                            <span class="badge badge-secondary {{ (__('lang_dir') == 'rtl' ? 'mr-2' : 'ml-2') }}">{{ number_format($report->lowIssuesMiscellaneousCount, 0, __('.'), __(',')) }}</span>
+                        @endif
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+</div>
 
 <div class="@auth scroll-margin-top-22 scroll-margin-top-lg-4 scroll-margin-top-xl-18 @else scroll-margin-top-22 scroll-margin-top-xl-36 @endauth" id="overview">
     <div class="card border-0 shadow-sm overflow-hidden">
         <div class="card-header align-items-center">
             <div class="row">
-                <div class="col">
-                    <div class="font-weight-medium py-1">{{ __('Overview') }}</div>
-                </div>
+                <div class="col"><div class="font-weight-medium py-1">{{ __('Overview') }}</div></div>
                 <div class="col-auto d-flex align-items-center">
                     <div class="d-none d-print-flex">
-                        {{ __('Report generated on :date at :time (UTC :offset).', ['date' => $now->tz(Auth::user()->timezone ?? config('app.timezone'))->format(__('Y-m-d')), 'time' => $now->tz(Auth::user()->timezone ?? config('app.timezone'))->format('H:i:s'), 'offset' => $now->tz(Auth::user()->timezone ?? config('app.timezone'))->getOffsetString()]) }}
+                        {{ __('Report generated on :date at :time (UTC :offset).', ['date' => (clone $now)->tz(Auth::user()->timezone ?? config('settings.timezone'))->format(__('Y-m-d')), 'time' => (clone $now)->tz(Auth::user()->timezone ?? config('settings.timezone'))->format('H:i:s'), 'offset' => (clone $now)->tz(Auth::user()->timezone ?? config('settings.timezone'))->getOffsetString()]) }} <a href="{{ Request::fullUrl() }}" class="text-dark">{{ __('Refresh report') }}</a>
                     </div>
-                    <div class="d-print-none text-muted" data-tooltip="true" title="{{ $report->generated_at->tz(Auth::user()->timezone ?? config('app.timezone'))->format(__('Y-m-d') . ' H:i:s') }}">{{ $report->generated_at->tz(Auth::user()->timezone ?? config('app.timezone'))->diffForHumans() }}</div>
+                    <div class="d-print-none text-muted" data-tooltip="true" title="{{ $report->generated_at->tz(Auth::user()->timezone ?? config('settings.timezone'))->format(__('Y-m-d') . ' H:i:s') }}">{{ $report->generated_at->tz(Auth::user()->timezone ?? config('settings.timezone'))->diffForHumans() }}</div>
                 </div>
             </div>
         </div>
+
         <div class="card-body">
             <div class="row">
                 <div class="col-12 col-lg">
                     <div class="row">
                         <div class="col-12 col-lg-auto">
                             <div class="mx-auto mx-lg-0 position-relative d-flex align-items-center justify-content-center width-40 height-40 p-2">
-                                <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 160 160" class="{{ ($report->result > 79 ? 'stroke-success' : ($report->result > 49 ? 'stroke-warning' : 'stroke-danger')) }}" width="144" height="144">
-                                    <circle cx="80" cy="80" r="75" stroke="#ddd" stroke-width="5" fill="transparent" />
+                                <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 160 160" class="{{ ($report->score > 79 ? 'stroke-success' : ($report->score > 49 ? 'stroke-warning' : 'stroke-danger')) }}" width="144" height="144">
+                                    <circle cx="80" cy="80" r="75" stroke="#ddd" stroke-width="5" fill="transparent"/>
 
-                                    <path d="M80,5A75,75,0,1,1,5,80,75,75,0,0,1,80,5" stroke-linecap="round" stroke-width="10" fill="transparent" stroke-dasharray="{{ number_format(($report->result / 97) * (2*3.14*75)) }},{{ number_format((2*3.14*75)) }}" />
+                                    <path d="M80,5A75,75,0,1,1,5,80,75,75,0,0,1,80,5" stroke-linecap="round" stroke-width="10" fill="transparent" stroke-dasharray="{{ number_format(($report->score / 100) * (2*3.14*75)) }},{{ number_format((2*3.14*75)) }}"/>
                                 </svg>
                                 <div class="position-absolute">
                                     <div class="d-flex flex-column align-items-center">
                                         <div class="font-weight-bold h1 mb-0">
-                                            {{ number_format(($report->result / 97) * 100) }}%
+                                            {{ number_format($report->score) }}
+                                        </div>
+
+                                        <div class="text-muted border-top pt-1">
+                                            100
                                         </div>
                                     </div>
                                 </div>
-
                             </div>
                         </div>
-                        <div class="col-12 col-lg text-center {{ (__('lang_dir') == 'rtl' ? 'text-lg-right' : 'text-lg-left') }} align-self-center">
-                            @if(isset($report->company) && !empty($report->company))
-                            <div class="my-2 h6"><strong>Company:</strong> <span class="text-muted">{{$report->company}}</span></div>
-                            @endif
 
-                            @if(isset($report->contact_name) && !empty($report->contact_name))
-                            <div class="my-2 h6"><strong>Contact Name:</strong><span class="text-muted"> {{$report->contact_name}}</div>
-                            @endif
-
-                            @if(isset($report->url) && !empty($report->url))
-                            <div class="my-2 h6"><strong>URL:</strong>
-                                <span class="my-2 text-muted">
-                                    <a href="//{{ $report->url }}" rel="nofollow noreferrer noopener" target="_blank">{{ $report->url }}</a>
-                                </span>
-                            </div>
-                            @endif
-
-                            @if(isset($report->web_type) && !empty($report->web_type))
-                            <div class="my-2 h6"><strong>Type of Website:</strong> <span class="text-muted">{{$report->web_type}}</span></div>
-                            @endif
-
-                            @if(isset($report->web_goals) && !empty($report->web_goals))
-                            <div class="my-2 h6"><strong>Goals & Objectives:</strong> <span class="text-muted">{{$report->web_goals}}</span></div>
-                            @endif
+                        <div class="col-12 col-lg text-center {{ (__('lang_dir') == 'rtl' ? 'text-lg-right' : 'text-lg-left') }}">
+                            <div class="my-2 h5">{{ $report['results']['title']['value'] }}</div>
+                            <div class="my-2 text-break text-muted">{{ $report['results']['meta_description']['value'] }}</div>
+                            <div class="my-2 text-break"><a href="{{ $report['results']['seo_friendly_url']['value'] }}" rel="nofollow noreferrer noopener" target="_blank">{{ $report['results']['seo_friendly_url']['value'] }}</a></div>
                         </div>
                     </div>
                 </div>
+
                 @if(config('settings.ti'))
-                <div class="col-12 col-lg-auto d-flex justify-content-center d-lg-block">
-                    <img src="//image.thum.io/get{{ config('settings.ti_key') ? '/auth/' . config('settings.ti_key') : '' }}/width/504/crop/760/{{ $extradata['fullUrl'] }}" width="252px" class="rounded mt-3 mt-lg-0 image-rendering-optimize-contrast">
-                </div>
+                    <div class="col-12 col-lg-auto d-flex justify-content-center d-lg-block">
+                        <img src="//image.thum.io/get{{ config('settings.ti_key') ? '/auth/' . config('settings.ti_key') : '' }}/width/504/crop/760/{{ $report->fullUrl }}" width="252px" class="rounded mt-3 mt-lg-0 image-rendering-optimize-contrast">
+                    </div>
                 @endif
             </div>
         </div>
         <div class="card-footer">
             <div class="row">
-                @foreach($sections as $section)
                 <div class="col-12 col-sm-6 col-lg-3">
                     <div class="my-2">
                         <div class="d-flex justify-content-between mb-2 text-muted small">
                             <div class="d-flex text-truncate align-items-center">
-                                @php
-                                // Calculate the percentage
-                                $percentage = ($section['possiblePoints'] != 0) ? ($section['totalPoints']/ $section['possiblePoints']) * 100 : 0;
-                                $percentage = round($percentage, 2); // Optional rounding
+                                @include('icons.triangle', ['class' => 'flex-shrink-0 width-3 height-3 fill-current ' . ($report->highIssuesCount > 0 ? 'text-danger ' : 'text-success ') . (__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2')])
 
-                                // Set the badge text based on the percentage using PHP's match (if using PHP 8.0 or later)
-                                $badge = match(true) {
-                                $percentage == 100 => 'Perfect',
-                                $percentage >= 90 => 'Great',
-                                $percentage >= 80 => 'Good',
-                                $percentage >= 70 => 'Acceptable',
-                                $percentage >= 60 => 'Needs Improvement',
-                                default => 'Fail',
-                                };
-
-                                // Assign the badge class based on the percentage
-                                if ($percentage >= 90) {
-                                $badgeClass = 'success';
-                                } elseif ($percentage >= 70) {
-                                $badgeClass = 'info';
-                                } elseif ($percentage >= 60) {
-                                $badgeClass = 'warning';
-                                } else {
-                                $badgeClass = 'danger';
-                                }
-                                $progressWidth=number_format($percentage);
-                                @endphp
-                                @if($badgeClass == 'danger')
-                                @include('icons.square', ['class' => 'flex-shrink-0 width-3 height-3 fill-current text-danger ' . (__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2')])
-                                @elseif($badgeClass == 'warning')
-                                @include('icons.circle', ['class' => 'flex-shrink-0 width-3 height-3 fill-current text-warning' . (__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2')])
-                                @elseif($badgeClass == 'info')
-                                @include('icons.circle', ['class' => 'flex-shrink-0 width-3 height-3 fill-current text-info ' . (__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2')])
-                                @elseif($badgeClass == 'success')
-                                @include('icons.checkmark', ['class' => 'flex-shrink-0 width-3 height-3 fill-current text-success ' . (__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2')])
-                                @endif
-
-                                <div class="text-truncate">{{ __($section['title']) }}</div>
+                                <div class="text-truncate">{{ __(($report->highIssuesCount == 1 ? ':value high issue' : ':value high issues'), ['value' => number_format($report->highIssuesCount, 0, __('.'), __(','))]) }}</div>
                             </div>
 
                             <div class="d-flex align-items-baseline {{ (__('lang_dir') == 'rtl' ? 'mr-3 text-left' : 'ml-3 text-right') }}">
-                                <div class="width-16">
-                                    {{ number_format((($section['totalPoints'] / $section['possiblePoints']) * 100), 1, __('.'), __(',')) }}%
+                                <div class="width-12">
+                                    {{ number_format((($report->highIssuesCount / $report->totalTestsCount) * 100), 1, __('.'), __(',')) }}%
                                 </div>
                             </div>
                         </div>
 
                         <div class="progress height-1.25 w-100">
-                            <div class="progress-bar bg-{{ $badgeClass }} rounded" role="progressbar" style="width: {{ $progressWidth }}%" aria-valuenow="{{ $progressWidth }}" aria-valuemin="0" aria-valuemax="100"></div>
+                            <div class="progress-bar bg-danger rounded" role="progressbar" style="width: {{ number_format((($report->highIssuesCount / $report->totalTestsCount) * 100)) }}%" aria-valuenow="{{ number_format((($report->highIssuesCount / $report->totalTestsCount) * 100)) }}" aria-valuemin="0" aria-valuemax="{{ $report->totalTestsCount }}"></div>
                         </div>
                     </div>
                 </div>
-                @endforeach
+
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="my-2">
+                        <div class="d-flex justify-content-between mb-2 text-muted small">
+                            <div class="d-flex text-truncate align-items-center">
+                                @include('icons.square', ['class' => 'flex-shrink-0 width-3 height-3 fill-current ' . ($report->mediumIssuesCount > 0 ? 'text-warning ' : 'text-success ') . (__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2')])
+
+                                <div class="text-truncate">{{ __(($report->mediumIssuesCount == 1 ? ':value medium issue' : ':value medium issues'), ['value' => number_format($report->mediumIssuesCount, 0, __('.'), __(','))]) }}</div>
+                            </div>
+
+                            <div class="d-flex align-items-baseline {{ (__('lang_dir') == 'rtl' ? 'mr-3 text-left' : 'ml-3 text-right') }}">
+                                <div class="width-12">
+                                    {{ number_format((($report->mediumIssuesCount / $report->totalTestsCount) * 100), 1, __('.'), __(',')) }}%
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="progress height-1.25 w-100">
+                            <div class="progress-bar bg-warning rounded" role="progressbar" style="width: {{ number_format((($report->mediumIssuesCount / $report->totalTestsCount) * 100)) }}%" aria-valuenow="{{ number_format((($report->mediumIssuesCount / $report->totalTestsCount) * 100)) }}" aria-valuemin="0" aria-valuemax="{{ $report->totalTestsCount }}"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="my-2">
+                        <div class="d-flex justify-content-between mb-2 text-muted small">
+                            <div class="d-flex text-truncate align-items-center">
+                                @include('icons.circle', ['class' => 'flex-shrink-0 width-3 height-3 fill-current ' . ($report->lowIssuesCount > 0 ? 'text-secondary ' : 'text-success ') . (__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2')])
+
+                                <div class="text-truncate">{{ __(($report->lowIssuesCount == 1 ? ':value low issue' : ':value low issues'), ['value' => number_format($report->lowIssuesCount, 0, __('.'), __(','))]) }}</div>
+                            </div>
+
+                            <div class="d-flex align-items-baseline {{ (__('lang_dir') == 'rtl' ? 'mr-3 text-left' : 'ml-3 text-right') }}">
+                                <div class="width-12">
+                                    {{ number_format((($report->lowIssuesCount / $report->totalTestsCount) * 100), 1, __('.'), __(',')) }}%
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="progress height-1.25 w-100">
+                            <div class="progress-bar bg-secondary rounded" role="progressbar" style="width: {{ number_format((($report->lowIssuesCount / $report->totalTestsCount) * 100)) }}%" aria-valuenow="{{ number_format((($report->lowIssuesCount / $report->totalTestsCount) * 100)) }}" aria-valuemin="0" aria-valuemax="{{ $report->totalTestsCount }}"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="my-2">
+                        <div class="d-flex justify-content-between mb-2 text-muted small">
+                            <div class="d-flex text-truncate align-items-center">
+                                @include('icons.checkmark', ['class' => 'flex-shrink-0 width-3 height-3 fill-current text-success ' . (__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2')])
+
+                                <div class="text-truncate">{{ __(($report->nonIssuesCount == 1 ? ':value test passed' : ':value tests passed'), ['value' => $report->nonIssuesCount]) }}</div>
+                            </div>
+
+                            <div class="d-flex align-items-baseline {{ (__('lang_dir') == 'rtl' ? 'mr-3 text-left' : 'ml-3 text-right') }}">
+                                <div class="width-12">
+                                    {{ number_format((($report->nonIssuesCount / $report->totalTestsCount) * 100), 1, __('.'), __(',')) }}%
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="progress height-1.25 w-100">
+                            <div class="progress-bar bg-success rounded" role="progressbar" style="width: {{ number_format((($report->nonIssuesCount / $report->totalTestsCount) * 100)) }}%" aria-valuenow="{{ number_format((($report->nonIssuesCount / $report->totalTestsCount) * 100)) }}" aria-valuemin="0" aria-valuemax="{{ $report->totalTestsCount }}"></div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
+
         <div class="card-footer">
             <div class="row">
                 <div class="col-12 col-sm-6 col-lg-3 my-2 d-flex align-items-center">
@@ -181,7 +369,7 @@
                         @include('icons.timer', ['class' => 'fill-current width-4 height-4'])
                     </div>
                     <div class="{{ (__('lang_dir') == 'rtl' ? 'mr-2' : 'ml-2') }}" data-tooltip="true" title="{{ __('Load time') }}">
-                        {{ __(':value seconds', ['value' => number_format($extradata['load_time'], 2, __('.'), __(','))]) }}
+                        {{ __(':value seconds', ['value' => number_format($report['results']['load_time']['value'], 2, __('.'), __(','))]) }}
                     </div>
                 </div>
 
@@ -191,7 +379,7 @@
                         @include('icons.balance', ['class' => 'fill-current width-4 height-4'])
                     </div>
                     <div class="{{ (__('lang_dir') == 'rtl' ? 'mr-2' : 'ml-2') }}" data-tooltip="true" title="{{ __('Page size') }}">
-                        {{ formatBytes($extradata['page_size'], 2, __('.'), __(',')) }}
+                        {{ formatBytes($report['results']['page_size']['value'], 2, __('.'), __(',')) }}
                     </div>
                 </div>
 
@@ -201,7 +389,7 @@
                         @include('icons.device-hub', ['class' => 'fill-current width-4 height-4'])
                     </div>
                     <div class="{{ (__('lang_dir') == 'rtl' ? 'mr-2' : 'ml-2') }}" data-tooltip="true" title="{{ __('HTTP requests') }}">
-                        {{ __((array_sum(array_map('count', $extradata['http_requests'])) == 1 ? ':value resource' : ':value resources'), ['value' => number_format(array_sum(array_map('count', $extradata['http_requests'])), 0, __('.'), __(','))]) }}
+                        {{ __((array_sum(array_map('count', $report['results']['http_requests']['value'])) == 1 ? ':value resource' : ':value resources'), ['value' => number_format(array_sum(array_map('count', $report['results']['http_requests']['value'])), 0, __('.'), __(','))]) }}
                     </div>
                 </div>
 
@@ -211,10 +399,10 @@
                         @include('icons.lock', ['class' => 'fill-current width-4 height-4'])
                     </div>
                     <div class="{{ (__('lang_dir') == 'rtl' ? 'mr-2' : 'ml-2') }}" data-tooltip="true" title="{{ __('HTTPS encryption') }}">
-                        @if($extradata['https_encryption'] == 1)
-                        {{ __('Secure') }}
+                        @if($report['results']['https_encryption']['passed'])
+                            {{ __('Secure') }}
                         @else
-                        {{ __('Insecure') }}
+                            {{ __('Insecure') }}
                         @endif
                     </div>
                 </div>
@@ -223,142 +411,58 @@
     </div>
 </div>
 
-@foreach($sections as $section)
-<div class="@auth scroll-margin-top-22 scroll-margin-top-lg-4 scroll-margin-top-xl-18 @else scroll-margin-top-22 scroll-margin-top-xl-36 @endauth mt-3 custom_step_view" id="{{ $section['id'] }}">
+<div class="@auth scroll-margin-top-22 scroll-margin-top-lg-4 scroll-margin-top-xl-18 @else scroll-margin-top-22 scroll-margin-top-xl-36 @endauth mt-3" id="seo">
     <div class="card border-0 shadow-sm overflow-hidden">
-        <div class="card-header align-items-center">
+        <div class="card-header align-items-center border-bottom-0">
             <div class="row">
-                <div class="col">
-                    <div class="font-weight-medium py-1">{{ __($section['title']) }}</div>
-                </div>
-                <div class="col-auto d-flex align-items-center">
-
-                    @php
-                    // Calculate the percentage
-                    $percentage = ($section['possiblePoints'] != 0) ? ($section['totalPoints']/ $section['possiblePoints']) * 100 : 0;
-                    $percentage = round($percentage, 2); // Optional rounding
-
-                    // Set the badge text based on the percentage using PHP's match (if using PHP 8.0 or later)
-                    $badge = match(true) {
-                    $percentage == 100 => 'Perfect',
-                    $percentage >= 90 => 'Great',
-                    $percentage >= 80 => 'Good',
-                    $percentage >= 70 => 'Acceptable',
-                    $percentage >= 60 => 'Needs Improvement',
-                    default => 'Fail',
-                    };
-
-                    // Assign the badge class based on the percentage
-                    if ($percentage >= 90) {
-                    $badgeClass = 'success';
-                    } elseif ($percentage >= 70) {
-                    $badgeClass = 'info';
-                    } elseif ($percentage >= 60) {
-                    $badgeClass = 'warning';
-                    } else {
-                    $badgeClass = 'danger';
-                    }
-                    $progressWidth=number_format($percentage);
-                    @endphp
-                    {{ $progressWidth }}%
-                    <div class="badge badge-{{ $badgeClass }}">
-                        {{ $badge }}
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="card-body">
-            <div class="list-group list-group-flush my-n3">
-                <div class="list-group-item px-0 text-muted">
-                    <div class="row align-items-center">
-                        <div class="col">
-                            <div class="row align-items-center">
-                                <div class="col-12 col-md-8 col-lg-5 d-block text-truncate">{{ __('Scoring Item') }}</div>
-                                <div class="col-lg-2 d-none d-md-block text-truncate">{{ __('Possible Points') }}</div>
-                                <div class="col-lg-2 d-none d-lg-block text-truncate">{{ __('Score') }}</div>
-                                <div class="col-lg-3 d-none d-lg-block text-truncate">{{ __('Comments') }}</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                @foreach($section['fields'] as $field => $fieldData)
-                <div class="list-group-item px-0 text-muted">
-                    <div class="row align-items-center">
-                        <div class="col">
-                            <div class="row align-items-center">
-                                <div class="col-12 col-md-8 col-lg-5 d-block text-truncate">
-                                    {{ $fieldData['name'] }}
-                                </div>
-                                <div class="col-lg-2 d-none d-md-block text-truncate">
-                                    {{ $fieldData['points'] }}
-                                </div>
-                                <div class="col-lg-2 d-none d-lg-block text-truncate">
-                                    <span class="font-weight-semibold">{{ $fieldData['score'] ?? '0' }}</span>
-                                </div>
-                                <div class="col-lg-3 d-none d-lg-block text-truncate">
-                                    {{ $fieldData['comments']?? '-' }}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                @endforeach
-                <div class="list-group-item px-0">
-                    <div class="row align-items-center">
-                        <div class="col">
-                            <div class="row align-items-center">
-                                <div class="col-12 col-md-8 col-lg-5 d-block text-truncate">
-                                    <strong> Section Total</strong>
-                                </div>
-                                <div class="col-lg-2 d-none d-md-block text-truncate">
-                                    {{ $section['possiblePoints'] ?? '0' }}
-                                </div>
-                                <div class="col-lg-2 d-none d-lg-block text-truncate">
-                                    <span class="font-weight-semibold">{{ $section['totalPoints']?? '0' }}</span>
-                                </div>
-                                <div class="col-lg-3 d-none d-lg-block text-truncate">
-                                    @php
-                                    // Calculate the percentage
-                                    $percentage = ($section['possiblePoints'] != 0) ? ($section['totalPoints']/ $section['possiblePoints']) * 100 : 0;
-                                    $percentage = round($percentage, 2); // Optional rounding
-
-                                    // Set the badge text based on the percentage using PHP's match (if using PHP 8.0 or later)
-                                    $badge = match(true) {
-                                    $percentage == 100 => 'Perfect',
-                                    $percentage >= 90 => 'Great',
-                                    $percentage >= 80 => 'Good',
-                                    $percentage >= 70 => 'Acceptable',
-                                    $percentage >= 60 => 'Needs Improvement',
-                                    default => 'Fail',
-                                    };
-
-                                    // Assign the badge class based on the percentage
-                                    if ($percentage >= 90) {
-                                    $badgeClass = 'success';
-                                    } elseif ($percentage >= 70) {
-                                    $badgeClass = 'info';
-                                    } elseif ($percentage >= 60) {
-                                    $badgeClass = 'warning';
-                                    } else {
-                                    $badgeClass = 'danger';
-                                    }
-                                    $progressWidth=number_format($percentage);
-                                    @endphp
-                                    {{ $progressWidth }}%
-                                    <div class="badge badge-{{ $badgeClass }}">
-                                        {{ $badge }}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <div class="col"><div class="font-weight-medium py-1">{{ __('SEO') }}</div></div>
             </div>
         </div>
 
+        @foreach($report->categories['seo'] as $category)
+            @include('reports.partials.' . str_replace('_', '-', $category), ['name' => $category])
+        @endforeach
     </div>
 </div>
-@endforeach
 
-@include('reports.partials.pdfpopup')
+<div class="@auth scroll-margin-top-22 scroll-margin-top-lg-4 scroll-margin-top-xl-18 @else scroll-margin-top-22 scroll-margin-top-xl-36 @endauth mt-3" id="performance">
+    <div class="card border-0 shadow-sm overflow-hidden">
+        <div class="card-header align-items-center border-bottom-0">
+            <div class="row">
+                <div class="col"><div class="font-weight-medium py-1">{{ __('Performance') }}</div></div>
+            </div>
+        </div>
+
+        @foreach($report->categories['performance'] as $category)
+            @include('reports.partials.' . str_replace('_', '-', $category), ['name' => $category])
+        @endforeach
+    </div>
+</div>
+
+<div class="@auth scroll-margin-top-22 scroll-margin-top-lg-4 scroll-margin-top-xl-18 @else scroll-margin-top-22 scroll-margin-top-xl-36 @endauth mt-3" id="security">
+    <div class="card border-0 shadow-sm overflow-hidden">
+        <div class="card-header align-items-center border-bottom-0">
+            <div class="row">
+                <div class="col"><div class="font-weight-medium py-1">{{ __('Security') }}</div></div>
+            </div>
+        </div>
+
+        @foreach($report->categories['security'] as $category)
+            @include('reports.partials.' . str_replace('_', '-', $category), ['name' => $category])
+        @endforeach
+    </div>
+</div>
+
+<div class="@auth scroll-margin-top-22 scroll-margin-top-lg-4 scroll-margin-top-xl-18 @else scroll-margin-top-22 scroll-margin-top-xl-36 @endauth mt-3" id="miscellaneous">
+    <div class="card border-0 shadow-sm overflow-hidden">
+        <div class="card-header align-items-center border-bottom-0">
+            <div class="row">
+                <div class="col"><div class="font-weight-medium py-1">{{ __('Miscellaneous') }}</div></div>
+            </div>
+        </div>
+
+        @foreach($report->categories['miscellaneous'] as $category)
+            @include('reports.partials.' . str_replace('_', '-', $category), ['name' => $category])
+        @endforeach
+    </div>
+</div>

@@ -34,23 +34,6 @@ function formatMoney($amount, $currency, $separator = true, $translate = true)
 }
 
 /**
- * Get and format the Gravatar URL.
- *
- * @param $email
- * @param int $size
- * @param string $default
- * @param string $rating
- * @return string
- */
-function gravatar($email, $size = 80, $default = 'identicon', $rating = 'g')
-{
-    $url = 'https://www.gravatar.com/avatar/';
-    $url .= md5( strtolower( trim( $email ) ) );
-    $url .= '?s='.$size.'&d='.$default.'&r='.$rating;
-    return $url;
-}
-
-/**
  * Get and format the favicon URL.
  *
  * @param $url
@@ -58,7 +41,7 @@ function gravatar($email, $size = 80, $default = 'identicon', $rating = 'g')
  */
 function favicon($url)
 {
-    return 'https://icons.duckduckgo.com/ip3/' . (parse_url($url, PHP_URL_HOST) ?? parse_url('http://' . $url, PHP_URL_HOST)). '.ico';
+    return 'https://icons.duckduckgo.com/ip3/' . (parse_url($url ?? '', PHP_URL_HOST) ?? parse_url('http://' . $url, PHP_URL_HOST)). '.ico';
 }
 
 /**
@@ -112,7 +95,7 @@ function formatCaptchaFieldName()
  */
 function formatBytes($number, $decimals, $decimalSeparator, $thousandsSeparator)
 {
-    $units = ['B', 'kB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
+    $units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
     $power = $number > 0 ? floor(log($number, 1000)) : 0;
     return number_format($number / pow(1000, $power), $decimals, $decimalSeparator, $thousandsSeparator) . ' ' . $units[$power];
 }

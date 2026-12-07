@@ -2,9 +2,10 @@
 
 namespace App\Rules;
 
-use Illuminate\Contracts\Validation\Rule;
+use Closure;
+use Illuminate\Contracts\Validation\ValidationRule;
 
-class ReportLimitGateRule implements Rule
+class ReportLimitGateRule implements ValidationRule
 {
     /**
      * @var
@@ -23,26 +24,14 @@ class ReportLimitGateRule implements Rule
     }
 
     /**
-     * Determine if the validation rule passes.
+     * Run the validation rule.
      *
-     * @param  string  $attribute
-     * @param  mixed  $value
-     * @return bool
+     * @param  \Closure(string): \Illuminate\Translation\PotentiallyTranslatedString  $fail
      */
-    public function passes($attribute, $value)
+    public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if ($this->user->can('create', ['App\Models\Report'])) {
-            return true;
+        if ($this->user->cannot('create', ['App\Models\Report'])) {
+            $fail(__('You created too many reports.'));
         }
-    }
-
-    /**
-     * Get the validation error message.
-     *
-     * @return string
-     */
-    public function message()
-    {
-        return __('You created too many reports.');
     }
 }
