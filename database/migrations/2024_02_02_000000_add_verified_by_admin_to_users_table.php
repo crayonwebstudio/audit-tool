@@ -7,29 +7,35 @@ use Illuminate\Support\Facades\Schema;
 class AddVerifiedByAdminToUsersTable extends Migration
 {
     /**
-     * Run the migrations.
-     *
-     * @return void
+     * Add the admin-verification columns. Guarded with hasColumn because the
+     * seed DB dump already contains these columns, so a re-run after the
+     * dump import must not fail with "Duplicate column name".
      */
     public function up()
     {
         Schema::table('users', function (Blueprint $table) {
-            // Add a column to track admin verification status (default is false)
-            $table->boolean('verified_by_admin')->default(false);
-            $table->string('verification_token')->nullable()->after('email'); // You can adjust the position of the column if necessary
+            if (!Schema::hasColumn('users', 'verified_by_admin')) {
+                $table->boolean('verified_by_admin')->default(false)->after('email');
+            }
+            if (!Schema::hasColumn('users', 'verification_token')) {
+                $table->string('verification_token')->nullable()->after('email');
+            }
         });
     }
 
-    /**
-     * Reverse the migrations.
-     *
-     * @return void
-     */
     public function down()
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn('verified_by_admin');
-            $table->dropColumn('verification_token');
+            $drop = [];
+            if (Schema::hasColumn('users', 'verified_by_admin')) {
+                $drop[] = 'verified_by_admin';
+            }
+            if (Schema::hasColumn('users', 'verification_token')) {
+                $drop[] = 'verification_token';
+            }
+            if ($drop) {
+                $table->dropColumn($drop);
+            }
         });
     }
 }
