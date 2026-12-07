@@ -14,10 +14,16 @@ return new class extends Migration
      */
     public function up()
     {
-        $envFile = file_get_contents(base_path('.env'));
+        // Coolify injects config through environment variables and ships no
+        // .env file, so skip the .env bookkeeping when the file is absent.
+        // APP_INSTALLED is already set as an environment variable.
+        $envPath = base_path('.env');
+        if (file_exists($envPath)) {
+            $envFile = file_get_contents($envPath);
 
-        if (!str_contains($envFile, 'APP_INSTALLED')) {
-            file_put_contents(base_path('.env'), "\n\nAPP_INSTALLED=true", FILE_APPEND);
+            if (!str_contains($envFile, 'APP_INSTALLED')) {
+                file_put_contents($envPath, "\n\nAPP_INSTALLED=true", FILE_APPEND);
+            }
         }
 
         $settings = array_combine(['webhook_user_created', 'webhook_user_updated', 'webhook_user_deleted'], ['webhook_user_store', 'webhook_user_update', 'webhook_user_destroy']);
