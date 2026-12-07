@@ -17,9 +17,11 @@ return new class extends Migration
             ['name' => 'mollie_key', 'value' => ''],
         ]);
 
-        Schema::table('users', function (Blueprint $table) {
-            $table->text('plan_subscription_information')->nullable()->after('plan_subscription_status');
-        });
+        if (!Schema::hasColumn('users', 'plan_subscription_information')) {
+            Schema::table('users', function (Blueprint $table) {
+                $table->text('plan_subscription_information')->nullable();
+            });
+        }
     }
 
     /**
