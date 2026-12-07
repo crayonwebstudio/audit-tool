@@ -50,6 +50,26 @@
             </div>
 
             <div class="form-group">
+                <label for="i-company">{{ __('Company') }}</label>
+                <input id="i-company" type="text" class="form-control{{ $errors->has('company') ? ' is-invalid' : '' }}" name="company" value="{{ old('company') ?? $report->company }}">
+                @if ($errors->has('company'))
+                    <span class="invalid-feedback" role="alert">
+                        <strong>{{ $errors->first('company') }}</strong>
+                    </span>
+                @endif
+            </div>
+
+            <div class="form-group">
+                <label for="i-contact_name">{{ __('Contact Name') }}</label>
+                <input id="i-contact_name" type="text" class="form-control{{ $errors->has('contact_name') ? ' is-invalid' : '' }}" name="contact_name" value="{{ old('contact_name') ?? $report->contact_name }}">
+                @if ($errors->has('contact_name'))
+                    <span class="invalid-feedback" role="alert">
+                        <strong>{{ $errors->first('contact_name') }}</strong>
+                    </span>
+                @endif
+            </div>
+
+            <div class="form-group">
                 <label>{{ __('Privacy') }}</label>
                 <div class="form-group mb-0">
                     <div class="row mx-n2">

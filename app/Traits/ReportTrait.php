@@ -1085,6 +1085,40 @@ trait ReportTrait
             $report->password = $request->input('password');
         }
 
+        // Crayonweb custom fields, from the old report form. The v17 form
+        // and insert omit them, but the live reports table had company and
+        // contact_name NOT NULL with no default, so a new report failed
+        // with SQLSTATE 1364. The 2026-12-07 migration makes them
+        // nullable; also set a safe empty default here so a report saves
+        // even before that migration has run. On update, only overwrite a
+        // field when the request actually carries it, so an edit form
+        // without these fields keeps the stored values.
+        if ($request->has('company')) {
+            $report->company = $request->input('company');
+        } elseif (!$report->id) {
+            $report->company = '';
+        }
+
+        if ($request->has('contact_name')) {
+            $report->contact_name = $request->input('contact_name');
+        } elseif (!$report->id) {
+            $report->contact_name = '';
+        }
+
+        if ($request->has('website_type')) {
+            $websiteType = $request->input('website_type');
+            $report->web_type = is_array($websiteType) ? implode(',', $websiteType) : $websiteType;
+        }
+
+        if ($request->has('website_goals')) {
+            $websiteGoals = $request->input('website_goals');
+            $report->web_goals = is_array($websiteGoals) ? implode(',', $websiteGoals) : $websiteGoals;
+        }
+
+        if ($request->has('comment')) {
+            $report->comments = $request->input('comment');
+        }
+
         $report->save();
 
         return $report;

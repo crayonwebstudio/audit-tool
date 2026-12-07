@@ -114,6 +114,56 @@
                             @endif
                         </div>
                     </div>
+
+                    {{-- Crayonweb custom fields, from the old report form. --}}
+                    <div class="form-group mb-0 mt-3">
+                        <div class="row">
+                            <div class="col-12 col-lg-6">
+                                <label for="i-company">{{ __('Company') }}</label>
+                                <input id="i-company" type="text" class="form-control{{ $errors->has('company') ? ' is-invalid' : '' }}" name="company" value="{{ old('company') ?? config('settings.company') }}">
+                                @if ($errors->has('company'))
+                                    <span class="invalid-feedback d-block" role="alert">
+                                        <strong>{{ $errors->first('company') }}</strong>
+                                    </span>
+                                @endif
+                            </div>
+                            <div class="col-12 col-lg-6 mt-3 mt-lg-0">
+                                <label for="i-contact_name">{{ __('Contact Name') }}</label>
+                                <input id="i-contact_name" type="text" class="form-control{{ $errors->has('contact_name') ? ' is-invalid' : '' }}" name="contact_name" value="{{ old('contact_name') }}">
+                                @if ($errors->has('contact_name'))
+                                    <span class="invalid-feedback d-block" role="alert">
+                                        <strong>{{ $errors->first('contact_name') }}</strong>
+                                    </span>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group mb-0 mt-3">
+                        <label>{{ __('Website Type') }}</label>
+                        <div class="d-flex flex-wrap">
+                            @foreach (['Brochureware', 'Catalog', 'eCommerce', 'Enterprise', 'Personal', 'Company'] as $websiteType)
+                                <div class="form-check mr-3">
+                                    <input id="website_type_{{ Str::slug($websiteType, '_') }}" type="checkbox" class="form-check-input" name="website_type[]" value="{{ $websiteType }}" @if(is_array(old('website_type')) && in_array($websiteType, old('website_type'))) checked @endif>
+                                    <label for="website_type_{{ Str::slug($websiteType, '_') }}" class="form-check-label">{{ __($websiteType) }}</label>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                    <div class="form-group mb-0 mt-3">
+                        <label>{{ __('Website Goals') }}</label>
+                        <div class="d-flex flex-wrap">
+                            @foreach (['Confidence Legitimacy', 'Sell Products', 'Generate Leads', 'Sell Services', 'Set up appointments'] as $websiteGoal)
+                                <div class="form-check mr-3">
+                                    <input id="website_goals_{{ Str::slug($websiteGoal, '_') }}" type="checkbox" class="form-check-input" name="website_goals[]" value="{{ $websiteGoal }}" @if(is_array(old('website_goals')) && in_array($websiteGoal, old('website_goals'))) checked @endif>
+                                    <label for="website_goals_{{ Str::slug($websiteGoal, '_') }}" class="form-check-label">{{ __($websiteGoal) }}</label>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                    <div class="form-group mb-0 mt-3">
+                        <label for="i-comment">{{ __('Comment') }}</label>
+                        <textarea name="comment" id="i-comment" class="form-control{{ $errors->has('comment') ? ' is-invalid' : '' }}">{{ old('comment') }}</textarea>
+                    </div>
                 </div>
             </div>
         </form>

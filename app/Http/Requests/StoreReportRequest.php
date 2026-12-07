@@ -35,6 +35,12 @@ class StoreReportRequest extends FormRequest
                 'sitemap' => ['nullable', 'integer', 'between:0,1'],
                 'privacy' => ['nullable', 'integer', 'between:0,2'],
                 'password' => [Rule::requiredIf($this->input('privacy') == 2), 'nullable', 'string', 'min:1', 'max:128'],
+                // Crayonweb custom fields, from the old report form.
+                'company' => ['nullable', 'string', 'max:255'],
+                'contact_name' => ['nullable', 'string', 'max:255'],
+                'website_type' => ['nullable', 'array'],
+                'website_goals' => ['nullable', 'array'],
+                'comment' => ['nullable', 'string'],
             ];
         } else {
             $rules = [
@@ -43,6 +49,12 @@ class StoreReportRequest extends FormRequest
                 'privacy' => ['nullable', 'integer', 'between:0,2'],
                 'password' => [new FieldNotPresentRule()],
                 formatCaptchaFieldName() => config('settings.captcha_driver') ? ['required', 'captcha'] : [],
+                // Crayonweb custom fields, from the old report form.
+                'company' => ['nullable', 'string', 'max:255'],
+                'contact_name' => ['nullable', 'string', 'max:255'],
+                'website_type' => ['nullable', 'array'],
+                'website_goals' => ['nullable', 'array'],
+                'comment' => ['nullable', 'string'],
             ];
         }
 

@@ -51,6 +51,12 @@ class UpdateReportRequest extends FormRequest
             'update' => ['bail', 'sometimes'],
             'privacy' => ['sometimes', 'required', 'integer', 'between:0,2'],
             'password' => [(in_array($this->input('privacy'), [0, 1]) ? 'nullable' : 'sometimes'), 'string', 'min:1', 'max:128'],
+            // Crayonweb custom fields, from the old report form.
+            'company' => ['nullable', 'string', 'max:255'],
+            'contact_name' => ['nullable', 'string', 'max:255'],
+            'website_type' => ['nullable', 'array'],
+            'website_goals' => ['nullable', 'array'],
+            'comment' => ['nullable', 'string'],
         ];
     }
 }
