@@ -7,6 +7,9 @@
 # Unset the fallback variable for the render step only, so only the Laravel
 # block is emitted. Then run php-fpm and nginx exactly as Nixpacks would.
 set -e
+# nginx logs to /var/log/nginx/error.log before the config is read, so the
+# directory must exist or nginx fails at startup.
+mkdir -p /var/log/nginx
 env -u NIXPACKS_PHP_FALLBACK_PATH node /assets/scripts/prestart.mjs /assets/nginx.template.conf /nginx.conf
 php-fpm -y /assets/php-fpm.conf &
 exec nginx -c /nginx.conf
