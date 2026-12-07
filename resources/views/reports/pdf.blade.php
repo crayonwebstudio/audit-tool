@@ -225,7 +225,7 @@
         }
 
         .text-secondary {
-            color: #fcc92d !important;
+            color: #FCD16E !important;
         }
 
         .text-center {
@@ -314,7 +314,7 @@
 
         .cover-footer a,
         .cover-footer p {
-            color: #229bf2;
+            color: #0A0A0A;
             font-size: 16px;
             line-height: 16px;
             text-decoration: none;
@@ -340,7 +340,7 @@
 
         .page-header p,
         .page-footer p {
-            color: #757575;
+            color: #52524E;
             font-size: 12px;
             line-height: 14px;
         }
@@ -434,7 +434,7 @@
         }
 
         .msubhed {
-            background: #ededed;
+            background: #E4E4E0;
         }
 
         .msubhed p {
@@ -442,7 +442,7 @@
             text-align: center;
             font-size: 14px;
             font-weight: bold;
-            color: #2a3382;
+            color: #0A0A0A;
             margin: 0;
             padding: 0;
         }
@@ -458,7 +458,7 @@
         .perfectbsiness-area h1 {
             font-weight: 700;
             font-size: 36px;
-            color: #2a3382;
+            color: #0A0A0A;
             font-family: 'Plus Jakarta Sans bold';
             width: 90%;
             margin: auto;
@@ -467,7 +467,7 @@
         .perfectbsiness-area h3 {
             font-family: 'Plus Jakarta Sans bold';
             font-weight: 400;
-            color: #2a3382;
+            color: #0A0A0A;
         }
 
         .perfectbsiness-area p,
@@ -507,11 +507,11 @@
                 </h2>
             </div>
             <div class="cover-footer text-right">
-                <a href="tel:+17634209992" class="w100" style="font-size: 16px;">(763) 420-9992</a><br />
-                <a href="https://www.cazarin.com" class="w100" style="font-size: 16px;">www.cazarin.com</a><br />
-                <a href="mail:sales@cazarin.com" class="w100" style="font-size: 16px;">sales@cazarin.com</a><br />
-                <a href="https://www.cazarin.com" class="w100" style="font-size: 16px;">7064 East Fish Lake Road</a><br />
-                <a href="https://www.cazarin.com" class="w100" style="font-size: 16px;">Maple Grove, MN 55311</a>
+                <a href="tel:+919624052424" class="w100" style="font-size: 16px;">+91 96240 52424</a><br />
+                <a href="https://www.crayonwebstudio.com" class="w100" style="font-size: 16px;">www.crayonwebstudio.com</a><br />
+                <a href="mailto:info@crayonwebstudio.com" class="w100" style="font-size: 16px;">info@crayonwebstudio.com</a><br />
+                <a href="https://www.crayonwebstudio.com" class="w100" style="font-size: 16px;">319, 3rd Floor, Sagar Complex, Jasonath Chowk</a><br />
+                <a href="https://www.crayonwebstudio.com" class="w100" style="font-size: 16px;">Bhavnagar 364001, Gujarat, India</a>
             </div>
         </div>
     </div>
@@ -542,7 +542,7 @@
             <table cellpadding="0" cellspacing="0" border="0" class="w100">
                 <tr>
                     <td>
-                        <p>&copy;{{now()->tz(Auth::user()->timezone ?? config('app.timezone'))->format('Y') }} Cazarin Interactive, Inc.<br />
+                        <p>&copy;{{now()->tz(Auth::user()->timezone ?? config('app.timezone'))->format('Y') }} Crayonweb Studio Pvt. Ltd.<br />
                             Confidential Information. All Rights Reserved.</p>
                     </td>
                     <td class="text-right">
@@ -743,7 +743,7 @@
             <table cellpadding="0" cellspacing="0" border="0" class="w100">
                 <tr>
                     <td>
-                        <p>&copy;{{now()->tz(Auth::user()->timezone ?? config('app.timezone'))->format('Y') }} Cazarin Interactive, Inc.<br />
+                        <p>&copy;{{now()->tz(Auth::user()->timezone ?? config('app.timezone'))->format('Y') }} Crayonweb Studio Pvt. Ltd.<br />
                             Confidential Information. All Rights Reserved.</p>
                     </td>
                     <td class="text-right">
@@ -804,7 +804,7 @@
         </div>
         <table class="result-table">
             <tbody>
-                <tr style="background: #2a3382;color: #fff;">
+                <tr style="background: #0A0A0A;color: #fff;">
                     <td colspan="4" style="text-align: center;font-weight:600;">
                         <h1 style="font-size:20px;">{{htmlspecialchars($section['title'])}}</h1>
                     </td>
@@ -831,7 +831,7 @@
                         @endif
                     </td>
                 </tr>
-                <tr style="background: #2a3382;color: #fff;text-align:center;font-weight:600;">
+                <tr style="background: #0A0A0A;color: #fff;text-align:center;font-weight:600;">
                     <td class="mthader" style="width: 45%;text-align: right;">
                         <p>Section Total</p>
                     </td>
@@ -864,16 +864,16 @@
                 </tr>
                 @foreach($section['fields'] as $field => $fieldData)
                 <tr class="stbl-wrap">
-                    <td style="border: solid 1px #ededed;width: 45%;">
+                    <td style="border: solid 1px #E4E4E0;width: 45%;">
                         <p>{{ htmlspecialchars($fieldData['name'])}}</p>
                     </td>
-                    <td style="border: solid 1px #ededed;width: 12%; text-align:center;">
+                    <td style="border: solid 1px #E4E4E0;width: 12%; text-align:center;">
                         <p>{{$fieldData['points']}}</p>
                     </td>
-                    <td style="border: solid 1px #ededed;width: 10%; text-align:center;">
+                    <td style="border: solid 1px #E4E4E0;width: 10%; text-align:center;">
                         <p>{{$fieldData['score'] ?? '0'}}</p>
                     </td>
-                    <td style="border: solid 1px #ededed;width: 33%;" colspan="2">
+                    <td style="border: solid 1px #E4E4E0;width: 33%;" colspan="2">
                         <p>{{$fieldData['comments'] ?? '-'}}</p>
                     </td>
                 </tr>
@@ -885,7 +885,7 @@
             <table cellpadding="0" cellspacing="0" border="0" class="w100">
                 <tr>
                     <td>
-                        <p>&copy;{{now()->tz(Auth::user()->timezone ?? config('app.timezone'))->format('Y') }} Cazarin Interactive, Inc.<br />
+                        <p>&copy;{{now()->tz(Auth::user()->timezone ?? config('app.timezone'))->format('Y') }} Crayonweb Studio Pvt. Ltd.<br />
                             Confidential Information. All Rights Reserved.</p>
                     </td>
                     <td class="text-right">
@@ -911,7 +911,7 @@
                     </td>
                     <td class="text-right v-bottom">
                         <p>What Makes a Perfect Website for Business?<br />
-                            A White Paper by Cazarin Interactive<br />
+                            A White Paper by Crayonweb Studio<br />
                             November 2024</p>
                     </td>
                 </tr>
@@ -922,8 +922,7 @@
             <h2>The Digital Front Door to Your Brand</h2>
             <p style="text-align:justify;">Your website is more than just an online placeholder—it's the face of your
                 business, your 24/7
-                salesperson, and your key tool for driving prospective customer and customer engagement. At Cazarin
-                Interactive, we believe that a perfect website is not born but carefully crafted, blending strategic
+                salesperson, and your key tool for driving prospective customer and customer engagement. At Crayonweb Studio, we believe that a perfect website is not born but carefully crafted, blending strategic
                 planning, stellar design, thoughtful marketing, and ongoing support.</p>
             <p style="text-align:justify;">In this white paper, we’ll explore the essential elements that make a
                 business website not just good, but
@@ -954,7 +953,7 @@
             <table cellpadding="0" cellspacing="0" border="0" class="w100">
                 <tr>
                     <td>
-                        <p>&copy;{{now()->tz(Auth::user()->timezone ?? config('app.timezone'))->format('Y') }} Cazarin Interactive, Inc.<br />
+                        <p>&copy;{{now()->tz(Auth::user()->timezone ?? config('app.timezone'))->format('Y') }} Crayonweb Studio Pvt. Ltd.<br />
                             Confidential Information. All Rights Reserved.</p>
                     </td>
                     <td class="text-right">
@@ -978,7 +977,7 @@
                     </td>
                     <td class="text-right v-bottom">
                         <p>What Makes a Perfect Website for Business?<br />
-                            A White Paper by Cazarin Interactive<br />
+                            A White Paper by Crayonweb Studio<br />
                             November 2024</p>
                     </td>
                 </tr>
@@ -1022,7 +1021,7 @@
             <table cellpadding="0" cellspacing="0" border="0" class="w100">
                 <tr>
                     <td>
-                        <p>&copy;{{now()->tz(Auth::user()->timezone ?? config('app.timezone'))->format('Y') }} Cazarin Interactive, Inc.<br />
+                        <p>&copy;{{now()->tz(Auth::user()->timezone ?? config('app.timezone'))->format('Y') }} Crayonweb Studio Pvt. Ltd.<br />
                             Confidential Information. All Rights Reserved.</p>
                     </td>
                     <td class="text-right">
@@ -1046,7 +1045,7 @@
                     </td>
                     <td class="text-right v-bottom">
                         <p>What Makes a Perfect Website for Business?<br />
-                            A White Paper by Cazarin Interactive<br />
+                            A White Paper by Crayonweb Studio<br />
                             November 2024</p>
                     </td>
                 </tr>
@@ -1077,9 +1076,9 @@
             </ul>
             <p>Pro Insight: Check your site stats often to see what’s working and what’s not. Use what you learn to make
                 your website even better. </p>
-            <p>Cazarin’s Web Nurture Program ensures your site remains optimized, ADA-compliant, and secure with
+            <p>Crayonweb Studio’s Website Care Program ensures your site remains optimized, ADA-compliant, and secure with
                 tailored plans for ongoing support. For more information visit: </p>
-            <a href="http://www.cazarin.com/nurture" style="text-decoration:none;">http://www.cazarin.com/nurture</a>
+            <a href="https://www.crayonwebstudio.com" style="text-decoration:none;">https://www.crayonwebstudio.com</a>
             <p style="margin-top: 20px;"></p>
             <div style="border: solid 1px #000000;width: 100%; margin-top: 10px;"></div>
             <p style="margin-bottom: 20px;"></p>
@@ -1088,7 +1087,7 @@
             <table cellpadding="0" cellspacing="0" border="0" class="w100">
                 <tr>
                     <td>
-                        <p>&copy;{{now()->tz(Auth::user()->timezone ?? config('app.timezone'))->format('Y') }} Cazarin Interactive, Inc.<br />
+                        <p>&copy;{{now()->tz(Auth::user()->timezone ?? config('app.timezone'))->format('Y') }} Crayonweb Studio Pvt. Ltd.<br />
                             Confidential Information. All Rights Reserved.</p>
                     </td>
                     <td class="text-right">
@@ -1112,15 +1111,15 @@
                     </td>
                     <td class="text-right v-bottom">
                         <p>What Makes a Perfect Website for Business?<br />
-                            A White Paper by Cazarin Interactive<br />
+                            A White Paper by Crayonweb Studio<br />
                             November 2024</p>
                     </td>
                 </tr>
             </table>
         </div>
         <div class="perfectbsiness-area">
-            <h2>The Cazarin Grading Scale: Where Does Your Site Stand?</h2>
-            <p>At Cazarin Interactive, we evaluate websites using a ve-tier grading scale: </p>
+            <h2>The Crayonweb Grading Scale: Where Does Your Site Stand?</h2>
+            <p>At Crayonweb Studio, we evaluate websites using a ve-tier grading scale: </p>
             <table cellpadding="0" cellspacing="0" border="0" class="w100 bedge-data">
                 <tr>
                     <td width="20%">
@@ -1158,21 +1157,21 @@
             <p style="margin-bottom: 20px;"></p>
             <h2>Let’s Build Your Perfect Website</h2>
             <p style="text-align:justify;">Whether your site is "acceptable" or "great," there’s always room to grow. At
-                Cazarin Interactive, we specialize in transforming business websites into powerful tools for engagement,
+                Crayonweb Studio, we specialize in transforming business websites into powerful tools for engagement,
                 conversion, and growth. </p>
             <p></p>
             <p style="text-align:justify;">Ready to make your website perfect? Contact us today and learn more about our
-                Web Nurture Program at <a href="https://www.cazarin.com" class="text-primary">www.cazarin.com</a></p>
-            <h1 class="text-center" style="margin:10px 0 10px 0;">Cazarin Interactive</h1>
+                Website Care Program at <a href="https://www.crayonwebstudio.com" class="text-primary">www.crayonwebstudio.com</a></p>
+            <h1 class="text-center" style="margin:10px 0 10px 0;">Crayonweb Studio</h1>
             <p class="text-center">Your partner in planning, design, marketing, and support.<br />
-                <a href="mailto:sales@cazarin.com" style="text-decoration: none;">sales@cazarin.com</a> or <a href="tel:+17634209992" style="text-decoration: none;">(763) 420-9992</a>
+                <a href="mailto:info@crayonwebstudio.com" style="text-decoration: none;">info@crayonwebstudio.com</a> or <a href="tel:+919624052424" style="text-decoration: none;">+91 96240 52424</a>
             </p>
         </div>
         <div class="page-footer">
             <table cellpadding="0" cellspacing="0" border="0" class="w100">
                 <tr>
                     <td>
-                        <p>&copy;{{now()->tz(Auth::user()->timezone ?? config('app.timezone'))->format('Y') }} Cazarin Interactive, Inc.<br />
+                        <p>&copy;{{now()->tz(Auth::user()->timezone ?? config('app.timezone'))->format('Y') }} Crayonweb Studio Pvt. Ltd.<br />
                             Confidential Information. All Rights Reserved.</p>
                     </td>
                     <td class="text-right">

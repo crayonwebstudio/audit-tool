@@ -13,7 +13,7 @@ $gray-400: #d4d4d4;
 $gray-500: #b5b5b5;
 $gray-600: #757575;
 $gray-700: #4f4f4f;
-$gray-800: #3b3b3b;
+$gray-800: #0A0A0A;
 $gray-900: #262626;
 $black:    #000 !default;
 
@@ -39,7 +39,7 @@ $purple:  #6f42c1 !default;
 $pink:    #e83e8c !default;
 $red:     #dc3545 !default;
 $orange:  #fd7e14 !default;
-$yellow:  #ffc107 !default;
+$yellow:  #FCD16E !default;
 $green:   #28a745 !default;
 $teal:    #20c997 !default;
 $cyan:    #17a2b8 !default;
@@ -64,7 +64,7 @@ $colors: map-merge(
                 $colors
 );
 
-$primary:       #2a3382 !default;
+$primary:       #0A0A0A !default;
 $secondary:     $gray-600 !default;
 $success:       $green !default;
 $info:          $cyan !default;

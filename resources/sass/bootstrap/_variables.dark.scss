@@ -39,7 +39,7 @@ $purple:  #6f42c1 !default;
 $pink:    #e83e8c !default;
 $red:     #dc3545 !default;
 $orange:  #fd7e14 !default;
-$yellow:  #ffc107 !default;
+$yellow:  #FCD16E !default;
 $green:   #28a745 !default;
 $teal:    #20c997 !default;
 $cyan:    #17a2b8 !default;
@@ -64,7 +64,7 @@ $colors: map-merge(
                 $colors
 );
 
-$primary:       desaturate(lighten(#2a3382, 12%), 40%) !default;
+$primary:       #FCD16E !default;
 $secondary:     $gray-500 !default;
 $success:       lighten($green, 5%) !default;
 $info:          $cyan !default;

@@ -125,7 +125,7 @@ WebP'],
                 ['name' => 'tagline', 'value' => 'Professional SEO reports and tools'],
                 ['name' => 'theme', 'value' => '0'],
                 ['name' => 'timezone', 'value' => 'UTC'],
-                ['name' => 'title', 'value' => 'websiteRatings'],
+                ['name' => 'title', 'value' => 'Crayonweb Studio'],
                 ['name' => 'tracking_code', 'value' => NULL]
             ]
         );

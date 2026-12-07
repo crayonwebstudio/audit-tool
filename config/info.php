@@ -1,9 +1,9 @@
 <?php
 return [
     'software' => [
-        'name'      => 'websiteRatings',
-        'author'    => 'Elated Neumann',
-        'url'       => 'https://elated-neumann.87-106-90-165.plesk.page/',
+        'name'      => 'Crayonweb Studio',
+        'author'    => 'Crayonweb Studio',
+        'url'       => 'https://crayonwebstudio.com',
         'version'   => '1.0.0'
     ]
 ];
