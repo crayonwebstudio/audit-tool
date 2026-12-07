@@ -11,6 +11,7 @@ use App\Http\Requests\UpdateUserProfileRequest;
 use App\Models\Page;
 use App\Models\Plan;
 use App\Models\Report;
+use App\Models\ReportData;
 use App\Models\Setting;
 use App\Traits\ReportTrait;
 use App\Traits\UserTrait;
@@ -446,7 +447,23 @@ class AdminController extends Controller
     {
         $report = Report::where('id', $id)->firstOrFail();
 
-        return view('admin.container', ['view' => 'reports.edit', 'report' => $report]);
+        // Manual wizard data, as in ReportController@edit: one entry
+        // per scored field, with points, comments and, for seo, the
+        // saved tag selection (seo_value) from the report's extra data.
+        $rearrangedArray = ReportData::where('reportid', '=', $id)->get();
+        $data = [];
+
+        foreach ($rearrangedArray as $item) {
+            $data[$item['field']]['points'] = $item['points'];
+            $data[$item['field']]['comments'] = $item['comments'];
+            if ($item['field'] == "seo") {
+                $jsonData = $report->reportdata;
+                $decodedData = json_decode($jsonData, true);
+                $data[$item['field']]['value'] = isset($decodedData['seo_value']) ? $decodedData['seo_value'] : "";
+            }
+        }
+
+        return view('admin.container', ['view' => 'reports.edit', 'report' => $report, 'data' => $data]);
     }
 
     /**
@@ -460,9 +477,80 @@ class AdminController extends Controller
     {
         $report = Report::where('id', $id)->firstOrFail();
 
-        $this->reportUpdate($request, $report);
+        if ($request->input('currentStep') == 1) {
+            // Manual wizard edit, step 1: re-run the automated audit
+            // and refresh the auto-prefill, as the old updateReport()
+            // did.
+            try {
+                $report = $this->reportUpdate($request, $report);
+            } catch (\Exception $e) {
+                return response()->json(['success' => false, 'message' => __('An unexpected error has occurred, please try again.') . ' ' . $e->getMessage()], 200);
+            }
+
+            $prefillData = [];
+            try {
+                $prefill = $this->manualPrefill($report->fullUrl ?: $report->url);
+                $prefillData = $prefill['data'];
+                $decoded = json_decode($report->reportdata ?? '', true) ?: [];
+                $report->reportdata = json_encode(array_merge($decoded, $prefill['extradata']));
+                $report->save();
+            } catch (\Exception $e) {
+                report($e);
+            }
+
+            // Return success response
+            return response()->json([
+                'success' => true,
+                'message' => 'Report successfully stored.',
+                'reports' => [$report],
+                'data' => $prefillData
+            ]);
+        }
+
+        try {
+            $this->reportUpdate($request, $report);
+        } catch (\Exception $e) {
+            return back()->with('error', __('An unexpected error has occurred, please try again.') . $e->getMessage())->withInput();
+        }
 
         return redirect()->route('admin.reports.edit', $id)->with('success', __('Settings saved.'));
+    }
+
+    /**
+     * Show the admin manual audit wizard (restored from the old app).
+     * Lists the admin's reports and opens the same 5-step wizard the
+     * user-facing create page uses.
+     *
+     * @param Request $request
+     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\View\View
+     */
+    public function reportCreate(Request $request)
+    {
+        // If there's no toast notification
+        if ($request->session()->get('toast') == false) {
+            // Set the session to a countable object
+            $request->session()->put('toast', []);
+        }
+
+        $search = $request->input('search');
+        $searchBy = in_array($request->input('search_by'), ['url']) ? $request->input('search_by') : 'url';
+        $result = $request->input('result');
+        $sortBy = in_array($request->input('sort_by'), ['id', 'generated_at', 'url', 'manual_result']) ? $request->input('sort_by') : 'id';
+        $sort = in_array($request->input('sort'), ['asc', 'desc']) ? $request->input('sort') : 'desc';
+        $perPage = in_array($request->input('per_page'), [10, 25, 50, 100]) ? $request->input('per_page') : config('settings.paginate');
+
+        $reports = Report::where('user_id', $request->user()->id)
+            ->when($search, function ($query) use ($search, $searchBy) {
+                return $query->searchUrl($search);
+            })
+            ->when($result, function ($query) use ($result) {
+                return $query->ofManualResult($result);
+            })
+            ->orderBy($sortBy, $sort)
+            ->paginate($perPage)
+            ->appends(['search' => $search, 'search_by' => $searchBy, 'result' => $result, 'sort_by' => $sortBy, 'sort' => $sort, 'per_page' => $perPage]);
+
+        return view('admin.container', ['view' => 'admin.reports.new', 'reports' => $reports]);
     }
 
     /**

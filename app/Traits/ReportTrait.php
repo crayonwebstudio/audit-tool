@@ -1125,6 +1125,365 @@ trait ReportTrait
     }
 
     /**
+     * Manual audit auto-prefill (restored from the old app, ReportTrait
+     * model() lines 118-380). Fetches the URL once and computes the
+     * values automation can fill in for the manual 5-step wizard:
+     * ssl_domain, responsive, gtag, ganalytics, seo (title 2 / meta
+     * description 1 / meta keywords 3), page_speed (5 down to 1 on
+     * load-time thresholds 2, 3, 4, 5, 6 seconds), page_404, alt_tags
+     * and favicon, plus the extra data (fullUrl, load_time, page_size,
+     * http_requests, https_encryption) stored on the report. GTM/GA
+     * detection looks for gtag.js, googletagmanager.com and
+     * analytics.js, as before. The automated v17 checks in model()
+     * are untouched; this only feeds the wizard form, and the user can
+     * change every prefilled value before saving.
+     *
+     * @param string $url
+     * @return array ['data' => [...], 'extradata' => [...]]
+     * @throws \GuzzleHttp\Exception\GuzzleException
+     */
+    protected function manualPrefill($url)
+    {
+        $urlRequest = $this->fetchUrl($url);
+
+        $reportResponse = $urlRequest['response']->getBody()->getContents();
+
+        $this->url = $urlRequest['stats']['url'];
+
+        $domDocument = new \DOMDocument();
+        libxml_use_internal_errors(true);
+
+        // If the file has a BOM set
+        if (str_starts_with($reportResponse, "\xEF\xBB\xBF")) {
+            // Remove the BOM from the report response
+            $reportResponse = str_replace("\xEF\xBB\xBF", '', $reportResponse);
+        }
+
+        $domDocument->loadHTML('<?xml encoding="utf-8" ?>' . $reportResponse ?? null, LIBXML_HTML_NODEFDTD);
+
+        // Title
+        $title = 0;
+        foreach ($domDocument->getElementsByTagName('head') as $headNode) {
+            foreach ($headNode->getElementsByTagName('title') as $titleNode) {
+                $title = cleanTagText($titleNode->textContent) ? 2 : 0;
+            }
+        }
+
+        // Meta description
+        $metaDescription = 0;
+        $metaKeywords = 0;
+        foreach ($domDocument->getElementsByTagName('head') as $headNode) {
+            foreach ($headNode->getElementsByTagName('meta') as $node) {
+                if (strtolower($node->getAttribute('name')) == 'description' && cleanTagText($node->getAttribute('content'))) {
+                    $metaDescription = cleanTagText($node->getAttribute('content')) ? 1 : 0;
+                }
+                if (strtolower($node->getAttribute('name')) == 'keywords' && cleanTagText($node->getAttribute('content'))) {
+                    $metaKeywords = cleanTagText($node->getAttribute('content')) ? 3 : 0;
+                }
+            }
+        }
+
+        // 404 page
+        $notFoundPage = 0;
+        $notFoundUrl = parse_url($this->url, PHP_URL_SCHEME) . '://' . parse_url($this->url, PHP_URL_HOST) . '/404-' . md5(uniqid());
+        try {
+            $httpClient = new HttpClient();
+            $httpClient->get($notFoundUrl, [
+                'version' => config('settings.request_http_version'),
+                'proxy' => [
+                    'http' => getRequestProxy(),
+                    'https' => getRequestProxy()
+                ],
+                'timeout' => config('settings.request_timeout'),
+                'headers' => [
+                    'User-Agent' => config('settings.request_user_agent')
+                ]
+            ]);
+        } catch (RequestException $e) {
+            if ($e->hasResponse()) {
+                if ($e->getResponse()->getStatusCode() == '404') {
+                    $notFoundPage = 1;
+                }
+            }
+        } catch (\Exception $e) {
+        }
+
+        // Favicon
+        $favicon = 0;
+        foreach ($domDocument->getElementsByTagName('head') as $headNode) {
+            foreach ($headNode->getElementsByTagName('link') as $node) {
+                if (preg_match('/\bicon\b/i', $node->getAttribute('rel'))) {
+                    $favicon = $this->url($node->getAttribute('href')) ? 1 : 0;
+                }
+            }
+        }
+
+        // Image keywords
+        $imageAlts = 1;
+        // Loop through all <img> tags and check for missing alt attributes
+        foreach ($domDocument->getElementsByTagName('img') as $node) {
+            // If the node contains a src attribute
+            if (!empty($node->getAttribute('src'))) {
+                // If the image does not have an alt attribute set
+                if (empty($node->getAttribute('alt'))) {
+                    $imageAlts = 0; // If any image is missing an alt tag, return false
+                    break;  // No need to check further once found
+                }
+            }
+        }
+
+        // Default values for GTM and GA detection
+        $gtmFound = 0;
+        $gaFound = 0;
+
+        // Search for script tags and check if any contain gtag.js or googletagmanager.com
+        foreach ($domDocument->getElementsByTagName('script') as $script) {
+            $src = $script->getAttribute('src');
+            if (strpos($src, 'googletagmanager.com/gtag/js') !== false) {
+                $gtmFound = 1; // Google Tag Manager is present
+            }
+            if (strpos($src, 'googletagmanager.com/gtag/js') !== false || strpos($src, 'analytics.js') !== false) {
+                $gaFound = 1; // Google Analytics is present
+            }
+        }
+
+        // Initialize page speed variable
+        $page_speed = 1;
+
+        // Fetch the total load time from the URL request stats
+        $totalLoadTime = $urlRequest['stats']['total_time'];
+
+        // Define the thresholds based on Google's PageSpeed Insights recommendations (LCP and overall load time)
+        $pageSpeedThresholds = [
+            'A' => 2,    // Load time <= 2 seconds (Good performance)
+            'B' => 3,    // Load time <= 3 seconds (Needs improvement)
+            'C' => 4,    // Load time <= 4 seconds (Needs improvement)
+            'D' => 5,    // Load time <= 5 seconds (Poor performance)
+            'F' => 6,    // Load time > 6 seconds (Very poor performance)
+        ];
+
+        // Classify the page speed based on the total load time
+        if ($totalLoadTime <= $pageSpeedThresholds['A']) {
+            $page_speed = 5; // Excellent performance
+        } elseif ($totalLoadTime <= $pageSpeedThresholds['B']) {
+            $page_speed = 4; // Good performance but room for improvement
+        } elseif ($totalLoadTime <= $pageSpeedThresholds['C']) {
+            $page_speed = 3; // Needs improvement
+        } elseif ($totalLoadTime <= $pageSpeedThresholds['D']) {
+            $page_speed = 2; // Poor performance
+        } else {
+            $page_speed = 1; // Very poor performance (likely to fail Core Web Vitals)
+        }
+
+        $responsive = 0;
+        foreach ($domDocument->getElementsByTagName('meta') as $metaTag) {
+            if ($metaTag->getAttribute('name') === 'viewport') {
+                $responsive = !empty($metaTag->getAttribute('content')) ?  1 : 0;
+            }
+        }
+
+        // HTTPS encryption
+        $httpScheme = parse_url($this->url, PHP_URL_SCHEME) == "https" ? 1 : 0;
+        $data['ssl_domain'] = $httpScheme;
+        $data['responsive'] = $responsive;
+        $data['gtag'] = $gtmFound;
+        $data['ganalytics'] = $gaFound;
+        $data['seo'] = [$title, $metaDescription, $metaKeywords];
+        $data['page_speed'] = $page_speed;
+        $data['page_404'] = $notFoundPage;
+        $data['alt_tags'] = $imageAlts;
+        $data['favicon'] = $favicon;
+
+        $extradata['fullUrl'] = $urlRequest['stats']['url'];
+        $extradata['load_time'] = $urlRequest['stats']['total_time'];
+        $extradata['page_size'] = $urlRequest['stats']['size_download'];
+        // Http requests
+        $httpRequests = [];
+
+        foreach ($domDocument->getElementsByTagName('script') as $node) {
+            // If the script has a source
+            if ($node->getAttribute('src')) {
+                $httpRequests['JavaScripts'][] = $this->url($node->getAttribute('src'));
+            }
+        }
+        foreach ($domDocument->getElementsByTagName('link') as $node) {
+            // If the link is a stylesheet
+            if (preg_match('/\bstylesheet\b/', $node->getAttribute('rel'))) {
+                $httpRequests['CSS'][] = $this->url($node->getAttribute('href'));
+            }
+        }
+        foreach ($domDocument->getElementsByTagName('img') as $node) {
+            if (!empty($node->getAttribute('src'))) {
+                if (!preg_match('/\blazy\b/', $node->getAttribute('loading')) && $node->getAttribute('src')) {
+                    $httpRequests['Images'][] = $this->url($node->getAttribute('src'));
+                }
+            }
+        }
+        foreach ($domDocument->getElementsByTagName('audio') as $audioNode) {
+            if ($audioNode->getAttribute('preload') != 'none') {
+                foreach ($audioNode->getElementsByTagName('source') as $node) {
+                    if (!empty($node->getAttribute('src')) && str_starts_with($node->getAttribute('type'), 'audio/')) {
+                        $httpRequests['Audios'][] = $this->url($node->getAttribute('src'));
+                    }
+                }
+            }
+        }
+        foreach ($domDocument->getElementsByTagName('video') as $videoNode) {
+            if ($videoNode->getAttribute('preload') != 'none') {
+                foreach ($videoNode->getElementsByTagName('source') as $node) {
+                    if (!empty($node->getAttribute('src')) && str_starts_with($node->getAttribute('type'), 'video/')) {
+                        $httpRequests['Videos'][] = $this->url($node->getAttribute('src'));
+                    }
+                }
+            }
+        }
+        foreach ($domDocument->getElementsByTagName('iframe') as $node) {
+            if (!empty($node->getAttribute('src'))) {
+                if (!preg_match('/\blazy\b/', $node->getAttribute('loading')) && $node->getAttribute('src')) {
+                    $httpRequests['Iframes'][] = $this->url($node->getAttribute('src'));
+                }
+            }
+        }
+
+        $extradata['http_requests'] = $httpRequests;
+        $parsedUrl = parse_url($urlRequest['stats']['url']);
+        $extradata['https_encryption'] = isset($parsedUrl['scheme']) && strtolower($parsedUrl['scheme']) === 'https' ? 1 : 0;
+
+        return [
+            'data' => $data,
+            'extradata' => $extradata,
+        ];
+    }
+
+    /**
+     * List all links on a page (broken-link checker, restored from the
+     * old app). Used by the manual wizard's broken_links field: the
+     * wizard lists the links, then checks each one with checkSyncLink().
+     *
+     * @param Request $request
+     * @return array
+     * @throws \GuzzleHttp\Exception\GuzzleException
+     */
+    protected function reportsSyncLinks($request)
+    {
+        $totalLinks = 0;  // Initialize total links count
+        $allLinks = [];    // Array to hold all links
+        $brokenLinks = [];  // Array to hold broken links
+
+        // If the request contains a URL, fetch it
+        if ($request->input('url')) {
+            $urlRequest = $this->fetchUrl($request->input('url'));
+        }
+
+        // If the request contains a valid report response
+        if (isset($urlRequest) && $urlRequest['response']) {
+            $reportResponse = $urlRequest['response']->getBody()->getContents();
+            $this->url = $urlRequest['stats']['url'];
+
+            // Initialize the DOMDocument and handle potential BOM
+            $domDocument = new \DOMDocument();
+            libxml_use_internal_errors(true);
+
+            // If the file has a BOM set, remove it
+            if (str_starts_with($reportResponse, "\xEF\xBB\xBF")) {
+                $reportResponse = str_replace("\xEF\xBB\xBF", '', $reportResponse);
+            }
+
+            // Load the HTML content into DOMDocument
+            $domDocument->loadHTML('<?xml encoding="utf-8" ?>' . $reportResponse ?? null, LIBXML_HTML_NODEFDTD);
+            $baseUrl = $request->input('url');
+            $baseUrl = rtrim($baseUrl, '/');
+            // Loop through each anchor tag to gather links
+            foreach ($domDocument->getElementsByTagName('a') as $anchor) {
+                $link = $anchor->getAttribute('href');
+                if ($link) {
+                    // Add link to allLinks array
+                    if (strpos($link, '/') === 0) {
+                        $allLinks[] = $baseUrl . $link;
+                    } else {
+                        $allLinks[] = $link;
+                    }
+                }
+            }
+
+            $filteredLinks = array_filter($allLinks, function ($link) {
+                // Regular expression to match variations of javascript:void(0) and javascript:vaoid(0)
+                return !preg_match('/^#/', $link) &&
+                    !preg_match('/^javascript:void\(0\);?/', $link) &&
+                    !preg_match('/^javascript:vaoid\(0\);?/', $link) &&
+                    !preg_match('/^javascript:vaoid\(0l\);?/', $link) &&
+                    strpos($link, 'tel:') !== 0 && // Exclude any tel: links
+                    strpos($link, 'mailto:') !== 0; // Exclude 'mailto:' links
+            });
+            $filteredLinks = array_unique($filteredLinks);
+            // Reindex the array to remove any gaps in the indices
+            $filteredLinks = array_values($filteredLinks);
+            // Set the total links count
+            $totalLinks = count($filteredLinks);
+        }
+
+        // Return the result as an array containing total links and broken links
+        return [
+            'totalLinks' => $totalLinks,
+            'allLinks' => $filteredLinks ?? [],
+            'brokenLinks' => $brokenLinks
+        ];
+    }
+
+    /**
+     * Check one link with cURL (broken-link checker, restored from the
+     * old app). Marks the link broken when it answers 404, and removes
+     * it from the remaining list.
+     *
+     * @param Request $request
+     * @return array
+     */
+    protected function checkSyncLink($request)
+    {
+        // Fetch the URL status code
+        $url = $request->input('link');
+        $allLinks = $request->input('allLinks');
+        $brokenLinks = $request->input('brokenLinks') ?? [];
+
+        // Initialize cURL session
+        $ch = curl_init($url);
+
+        // Set cURL options
+        curl_setopt($ch, CURLOPT_NOBODY, true);  // Do not fetch the body content
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);  // Return the transfer as a string
+        curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);  // Follow any redirects
+        curl_setopt($ch, CURLOPT_TIMEOUT, 30);  // Set the timeout limit to 30 seconds
+
+        // Execute cURL request
+        curl_exec($ch);
+
+        // Get HTTP status code
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+
+        // Close cURL session
+        curl_close($ch);
+        // Check if the HTTP status code is 404
+        if ($httpCode == 404) {
+            $brokenLinks[] = $url;  // Add broken link to brokenLinks array
+        }
+        // Find the index of the URL in the array
+        $key = array_search($url, $allLinks);
+
+        // If the URL exists in the array, remove it
+        if ($key !== false) {
+            unset($allLinks[$key]);  // Remove the URL from the array
+        }
+
+        // Reindex the array to fix keys
+        $_allLinks = array_values($allLinks);
+        // Return the results as an array
+        return [
+            'allLinks' => $_allLinks,
+            'brokenLinks' => $brokenLinks
+        ];
+    }
+
+    /**
      * @param Request $request
      * @return array
      * @throws \GuzzleHttp\Exception\GuzzleException

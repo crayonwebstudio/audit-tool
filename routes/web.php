@@ -64,6 +64,7 @@ Route::get('/dashboard', 'DashboardController@index')->middleware('verified')->n
 // Report routes
 Route::get('/reports', 'ReportController@index')->middleware('verified')->name('reports');
 Route::get('/reports/export', 'ReportController@export')->middleware('verified')->name('reports.export');
+Route::get('/reports/create', 'ReportController@create')->middleware('verified')->name('reports.create');
 Route::get('/reports/{id}', 'ReportController@show')->name('reports.show');
 Route::get('/report/{id}', 'ReportController@pdf')->name('reports.pdf');
 Route::get('/reports/{id}/edit', 'ReportController@edit')->middleware('verified')->name('reports.edit');
@@ -71,6 +72,9 @@ Route::post('/reports/new', 'ReportController@store')->middleware('verified')->n
 Route::post('/reports/{id}/edit', 'ReportController@update')->middleware('verified');
 Route::post('/reports/{id}/destroy', 'ReportController@destroy')->middleware('verified')->name('reports.destroy');
 Route::post('/reports/{id}/password', 'ReportController@validatePassword')->name('reports.password');
+Route::post('/reports/data', 'ReportController@storeData')->middleware('verified')->name('reports.data');
+Route::post('/reports/synclink', 'ReportController@syncLinks')->middleware('verified')->name('reports.synclink');
+Route::post('/reports/checklink', 'ReportController@checklink')->middleware('verified')->name('reports.checklink');
 Route::post('/reports/sharepdf', 'ReportController@sharePdf')->name('reports.sharepdf');
 
 // Project routes
@@ -251,6 +255,7 @@ Route::prefix('admin')->middleware(['admin', 'license'])->group(function () {
     Route::post('/pages/{id}/destroy', 'AdminController@destroyPage')->name('admin.pages.destroy');
 
     Route::get('/reports', 'AdminController@indexReports')->name('admin.reports');
+    Route::get('/reports/create', 'AdminController@reportCreate')->name('admin.reports.create');
     Route::get('/reports/{id}/edit', 'AdminController@editReport')->name('admin.reports.edit');
     Route::post('/reports/{id}/edit', 'AdminController@updateReport');
     Route::post('/reports/{id}/destroy', 'AdminController@destroyReport')->name('admin.reports.destroy');

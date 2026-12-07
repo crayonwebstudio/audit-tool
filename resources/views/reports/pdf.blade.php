@@ -573,7 +573,10 @@
             </table>
         </div>
         @php
-        $percentage = ($report->score / 97) * 100;
+        // Overall score is the manual audit score out of 97. The old
+        // code divided the automated 0-100 score by 97, which printed
+        // a wrong "89 of 97" for an 88.89 automated score.
+        $percentage = (($report->manual_result ?? 0) / 97) * 100;
         $__badge = match (true) {
         $percentage == 100 => 'Perfect',
         $percentage >= 90 => 'Great',
@@ -584,6 +587,7 @@
         };
         @endphp
         <div class="main-page">
+            @if($hasManual ?? false)
             <div class="main-award text-center">
                 @if ($__badge == "Needs Improvement" || $__badge == "Fail")
                 <img height="200px"
@@ -606,14 +610,15 @@
                     src="data:image/png;base64,{{ base64_encode(file_get_contents(public_path('/img/shield-perfect.png'))) }}">
                 @endif
             </div>
+            @endif
             <table cellpadding="0" cellspacing="0" border="0" class="w100 main-table">
                 <tr>
                     <td class="main-head left-head">
                         <p>Overall Score :</p>
                     </td>
                     <td class="main-head right-head">
-                        <p class="main-righttext"><span>{{number_format($percentage, 2)}}%</span> <span
-                                class="normal">({{$report->score}} of 97)</span></p>
+                        <p class="main-righttext">@if($hasManual ?? false)<span>{{number_format($percentage, 2)}}%</span> <span
+                                class="normal">({{ $report->manual_result ?? 0 }} of 97)</span>@else<span class="normal">Manual audit not completed</span>@endif</p>
                     </td>
                 </tr>
                 <tr>
@@ -758,6 +763,7 @@
     @php
     $page = $page + 1;
     @endphp
+    @if($hasManual ?? false)
     @foreach($sections as $section)
     @php
     $percentage = ($section['possiblePoints'] != 0) ? ($section['totalPoints'] / $section['possiblePoints']) * 100 : 0;
@@ -897,6 +903,27 @@
     </div>
     <div class="page-break"></div>
     @endforeach
+    @else
+    <div class="container table-sections">
+        <div class="page-header">
+            <table cellpadding="0" cellspacing="0" border="0" class="w100">
+                <tr>
+                    <td>
+                        <img src="data:image/png;base64,{{ base64_encode(file_get_contents(public_path('/img/header-logo.png'))) }}"
+                            alt="Logo" style="height: 100px;">
+                    </td>
+                    <td class="text-right v-bottom">
+                        <p>Web Ranking Report</p>
+                        <p> {{$report->generated_at->tz(Auth::user()->timezone ?? config('app.timezone'))->format('F j, Y') }}
+                        </p>
+                    </td>
+                </tr>
+            </table>
+        </div>
+        <p>Manual audit not completed for this report yet. Complete the 5-step manual audit in the app to score this site out of 97 and fill in the section tables below.</p>
+    </div>
+    <div class="page-break"></div>
+    @endif
     </div>
     @php
     $page = $page + 1;

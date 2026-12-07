@@ -52,8 +52,12 @@ class UpdateReportRequest extends FormRequest
             'privacy' => ['sometimes', 'required', 'integer', 'between:0,2'],
             'password' => [(in_array($this->input('privacy'), [0, 1]) ? 'nullable' : 'sometimes'), 'string', 'min:1', 'max:128'],
             // Crayonweb custom fields, from the old report form.
-            'company' => ['nullable', 'string', 'max:255'],
-            'contact_name' => ['nullable', 'string', 'max:255'],
+            // Company and contact name are required again, as in the
+            // old app, but only for the manual wizard (a request
+            // carrying currentStep): other edits keep them optional,
+            // and the nullable columns stay as the safety net.
+            'company' => [\Illuminate\Validation\Rule::requiredIf($this->input('currentStep') !== null), 'nullable', 'string', 'max:255'],
+            'contact_name' => [\Illuminate\Validation\Rule::requiredIf($this->input('currentStep') !== null), 'nullable', 'string', 'max:255'],
             'website_type' => ['nullable', 'array'],
             'website_goals' => ['nullable', 'array'],
             'comment' => ['nullable', 'string'],

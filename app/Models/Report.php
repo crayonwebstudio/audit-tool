@@ -22,7 +22,11 @@ class Report extends Model
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
         'deleted_at' => 'datetime',
-        'results' => 'array'
+        'results' => 'array',
+        // Manual audit score, 0-97 (old reports.result). The automated
+        // v17 audit score lives in `score` (0-100); the two must never
+        // overwrite each other.
+        'manual_result' => 'integer'
     ];
 
     public $categories = [
@@ -86,6 +90,38 @@ class Report extends Model
         }
 
         return $query->where('score', '<', 49);
+    }
+
+    /**
+     * Filter by the manual audit score (0-97), using the old grade
+     * buckets: Perfect 97, Great 88-96, Good 78-87, Acceptable 68-77,
+     * Needs Improvement 58-67, Fail 0-57. Accepts a bucket name or a
+     * [min, max] range, as the old ReportController index did.
+     *
+     * @param Builder $query
+     * @param $value
+     * @return Builder
+     */
+    public function scopeOfManualResult(Builder $query, $value)
+    {
+        if (is_array($value)) {
+            return $query->whereBetween('manual_result', $value);
+        }
+
+        $ranges = [
+            'perfect' => [97, 97],
+            'great' => [88, 96],
+            'good' => [78, 87],
+            'acceptable' => [68, 77],
+            'needs_improvement' => [58, 67],
+            'fail' => [0, 57],
+        ];
+
+        if (isset($ranges[$value])) {
+            return $query->whereBetween('manual_result', $ranges[$value]);
+        }
+
+        return $query;
     }
 
     /**

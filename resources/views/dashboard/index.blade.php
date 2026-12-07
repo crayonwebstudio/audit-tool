@@ -35,6 +35,9 @@
                 <div class="col-12 col-md-auto d-md-flex align-items-center p-2">
                     <div class="row m-n2">
                         <div class="col-12 col-md-auto d-flex align-items-center p-2">
+                            <a href="{{ route('reports.create') }}" class="btn btn-outline-primary btn-block d-flex justify-content-center align-items-center">@include('icons.add', ['class' => 'width-4 height-4 fill-current '.(__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2')]){{ __('Manual audit') }}</a>
+                        </div>
+                        <div class="col-12 col-md-auto d-flex align-items-center p-2">
                             <a href="{{ route('reports') }}" class="btn btn-primary btn-block d-flex justify-content-center align-items-center">@include('icons.add', ['class' => 'width-4 height-4 fill-current '.(__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2')]){{ __('New report') }}</a>
                         </div>
                     </div>
@@ -124,6 +127,28 @@
                             <div class="progress height-1.25 w-100 mt-2">
                                 <div class="progress-bar bg-success rounded" role="progressbar" style="width: {{ number_format($goodReportsCount ? (($goodReportsCount / ($goodReportsCount + $decentReportsCount + $badReportsCount)) * 100) : 0) }}%" aria-valuenow="{{ number_format($goodReportsCount ? (($goodReportsCount / ($goodReportsCount + $decentReportsCount + $badReportsCount)) * 100) : 0) }}" aria-valuemin="0" aria-valuemax="{{ ($goodReportsCount + $decentReportsCount + $badReportsCount) }}"></div>
                             </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h4 class="mb-3 mt-5">{{ __('Manual audit') }}</h4>
+
+            <div class="row m-n2">
+                <div class="col-12 p-2">
+                    <div class="card border-0 shadow-sm overflow-hidden">
+                        <div class="card-body">
+                            <div class="row text-center">
+                                @foreach([['perfect', $perfectReportsCount, 'success'], ['great', $greatReportsCount, 'success'], ['good', $manualGoodReportsCount, 'info'], ['acceptable', $acceptableReportsCount, 'info'], ['needs_improvement', $needsImprovementReportsCount, 'warning'], ['fail', $failReportsCount, 'danger']] as [$bucket, $count, $color])
+                                <div class="col-6 col-lg-2 my-2">
+                                    <a href="{{ route('reports', ['result' => $bucket, 'sort_by' => 'manual_result', 'sort' => 'desc']) }}" class="text-secondary">
+                                        <div class="h5 mb-0 text-{{ $color }}">{{ number_format($count, 0, __('.'), __(',')) }}</div>
+                                        <div class="small text-muted">{{ __(ucfirst(str_replace('_', ' ', $bucket))) }}</div>
+                                    </a>
+                                </div>
+                                @endforeach
+                            </div>
+                            <div class="small text-muted mt-2">{{ __('Published manual audits by 97-point grade: Perfect 97, Great 88-96, Good 78-87, Acceptable 68-77, Needs Improvement 58-67, Fail 0-57.') }}</div>
                         </div>
                     </div>
                 </div>

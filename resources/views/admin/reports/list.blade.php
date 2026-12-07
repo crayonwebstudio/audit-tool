@@ -101,6 +101,9 @@
                     <div class="col-auto" id="bulk-open-container">
                         <button class="btn btn-sm btn-outline-primary d-flex align-items-center" data-tooltip="true" title="{{ __('Bulk actions') }}" id="bulk-open">@include('icons.list', ['class' => 'fill-current width-4 height-4'])&#8203;</button>
                     </div>
+                    <div class="col-auto">
+                        <a href="{{ route('admin.reports.create') }}" class="btn btn-sm btn-primary d-flex align-items-center">@include('icons.add', ['class' => 'fill-current width-4 height-4 '.(__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2')]){{ __('Create report') }}</a>
+                    </div>
                 </div>
             </div>
         </div>

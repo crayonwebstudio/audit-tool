@@ -50,6 +50,18 @@ class DashboardController extends Controller
             ->ofScore('bad')
             ->count();
 
-        return view('dashboard.index', ['latestReports' => $latestReports, 'latestProjects' => $latestProjects, 'goodReportsCount' => $goodReportsCount, 'decentReportsCount' => $decentReportsCount, 'badReportsCount' => $badReportsCount]);
+        // Manual audit buckets (restored from the old app): counts of
+        // published manual reports per 97-scale grade. Drafts (status
+        // 0, manual_result 0) are not counted, so they never inflate
+        // the Fail bucket.
+        $manualReportsQuery = Report::where('user_id', $request->user()->id)->where('status', 1);
+        $perfectReportsCount = (clone $manualReportsQuery)->ofManualResult('perfect')->count();
+        $greatReportsCount = (clone $manualReportsQuery)->ofManualResult('great')->count();
+        $manualGoodReportsCount = (clone $manualReportsQuery)->ofManualResult('good')->count();
+        $acceptableReportsCount = (clone $manualReportsQuery)->ofManualResult('acceptable')->count();
+        $needsImprovementReportsCount = (clone $manualReportsQuery)->ofManualResult('needs_improvement')->count();
+        $failReportsCount = (clone $manualReportsQuery)->ofManualResult('fail')->count();
+
+        return view('dashboard.index', ['latestReports' => $latestReports, 'latestProjects' => $latestProjects, 'goodReportsCount' => $goodReportsCount, 'decentReportsCount' => $decentReportsCount, 'badReportsCount' => $badReportsCount, 'perfectReportsCount' => $perfectReportsCount, 'greatReportsCount' => $greatReportsCount, 'manualGoodReportsCount' => $manualGoodReportsCount, 'acceptableReportsCount' => $acceptableReportsCount, 'needsImprovementReportsCount' => $needsImprovementReportsCount, 'failReportsCount' => $failReportsCount]);
     }
 }

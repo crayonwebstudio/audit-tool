@@ -234,24 +234,35 @@
                 <div class="col-12 col-lg">
                     <div class="row">
                         <div class="col-12 col-lg-auto">
+                            @php
+                            // The dial shows the manual audit score out of 97
+                            // once the manual audit exists; otherwise it
+                            // shows the automated score out of 100, as in v17.
+                            $dialMax = ($hasManual ?? false) ? 97 : 100;
+                            $dialValue = ($hasManual ?? false) ? (int) $report->manual_result : $report->score;
+                            $dialPercent = $dialMax > 0 ? ($dialValue / $dialMax) * 100 : 0;
+                            @endphp
                             <div class="mx-auto mx-lg-0 position-relative d-flex align-items-center justify-content-center width-40 height-40 p-2">
-                                <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 160 160" class="{{ ($report->score > 79 ? 'stroke-success' : ($report->score > 49 ? 'stroke-warning' : 'stroke-danger')) }}" width="144" height="144">
+                                <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 160 160" class="{{ ($dialPercent > 79 ? 'stroke-success' : ($dialPercent > 49 ? 'stroke-warning' : 'stroke-danger')) }}" width="144" height="144">
                                     <circle cx="80" cy="80" r="75" stroke="#ddd" stroke-width="5" fill="transparent"/>
 
-                                    <path d="M80,5A75,75,0,1,1,5,80,75,75,0,0,1,80,5" stroke-linecap="round" stroke-width="10" fill="transparent" stroke-dasharray="{{ number_format(($report->score / 100) * (2*3.14*75)) }},{{ number_format((2*3.14*75)) }}"/>
+                                    <path d="M80,5A75,75,0,1,1,5,80,75,75,0,0,1,80,5" stroke-linecap="round" stroke-width="10" fill="transparent" stroke-dasharray="{{ number_format(($dialPercent / 100) * (2*3.14*75)) }},{{ number_format((2*3.14*75)) }}"/>
                                 </svg>
                                 <div class="position-absolute">
                                     <div class="d-flex flex-column align-items-center">
                                         <div class="font-weight-bold h1 mb-0">
-                                            {{ number_format($report->score) }}
+                                            {{ number_format($dialValue) }}
                                         </div>
 
                                         <div class="text-muted border-top pt-1">
-                                            100
+                                            {{ $dialMax }}
                                         </div>
                                     </div>
                                 </div>
                             </div>
+                            @if($hasManual ?? false)
+                            <div class="text-center small text-muted mt-1">{{ __('Manual audit score') }}: {{ (int) $report->manual_result }} / 97 &middot; {{ __('Automated score') }}: {{ number_format($report->score, 2) }} / 100</div>
+                            @endif
                         </div>
 
                         <div class="col-12 col-lg text-center {{ (__('lang_dir') == 'rtl' ? 'text-lg-right' : 'text-lg-left') }}">
@@ -410,6 +421,17 @@
         </div>
     </div>
 </div>
+
+@if($hasManual ?? false)
+    @include('reports.partials.manual', ['sections' => $sections, 'report' => $report])
+@elseif(Auth::check() && Auth::user()->id == $report->user_id)
+    <div class="card border-0 shadow-sm mt-3">
+        <div class="card-body d-flex align-items-center justify-content-between">
+            <div>{{ __('Manual audit not completed yet. Complete the 5-step manual audit to score this site out of 97.') }}</div>
+            <a href="{{ route('reports.edit', $report->id) }}" class="btn btn-primary btn-sm ml-3 flex-shrink-0">{{ __('Start manual audit') }}</a>
+        </div>
+    </div>
+@endif
 
 <div class="@auth scroll-margin-top-22 scroll-margin-top-lg-4 scroll-margin-top-xl-18 @else scroll-margin-top-22 scroll-margin-top-xl-36 @endauth mt-3" id="seo">
     <div class="card border-0 shadow-sm overflow-hidden">

@@ -28,16 +28,28 @@ class StoreReportRequest extends FormRequest
      */
     public function rules()
     {
+        // The report-creation limit only gates creating a new report.
+        // The wizard's later steps (POST /reports/data, /synclink,
+        // /checklink) save data onto a report that already exists, so
+        // the gate must not run there, or a user at their limit could
+        // never finish a wizard they already started.
+        $isCreation = $this->route() && $this->route()->getName() === 'reports.new';
+
         // If the user is logged-in
         if (Auth::check()) {
             $rules = [
-                'url' => ['bail', 'required', 'max:2048', 'url', new ValidateBadWordsRule(), new ReportLimitGateRule($this->user())],
+                'url' => ['bail', 'required', 'max:2048', 'url', new ValidateBadWordsRule(), ...($isCreation ? [new ReportLimitGateRule($this->user())] : [])],
                 'sitemap' => ['nullable', 'integer', 'between:0,1'],
                 'privacy' => ['nullable', 'integer', 'between:0,2'],
                 'password' => [Rule::requiredIf($this->input('privacy') == 2), 'nullable', 'string', 'min:1', 'max:128'],
                 // Crayonweb custom fields, from the old report form.
-                'company' => ['nullable', 'string', 'max:255'],
-                'contact_name' => ['nullable', 'string', 'max:255'],
+                // Company and contact name are required again, as in
+                // the old app, but only for the manual wizard (a
+                // request carrying currentStep): the quick automated
+                // form and the API keep them optional, and the
+                // nullable columns stay as the safety net.
+                'company' => [Rule::requiredIf($this->input('currentStep') !== null), 'nullable', 'string', 'max:255'],
+                'contact_name' => [Rule::requiredIf($this->input('currentStep') !== null), 'nullable', 'string', 'max:255'],
                 'website_type' => ['nullable', 'array'],
                 'website_goals' => ['nullable', 'array'],
                 'comment' => ['nullable', 'string'],
@@ -50,8 +62,8 @@ class StoreReportRequest extends FormRequest
                 'password' => [new FieldNotPresentRule()],
                 formatCaptchaFieldName() => config('settings.captcha_driver') ? ['required', 'captcha'] : [],
                 // Crayonweb custom fields, from the old report form.
-                'company' => ['nullable', 'string', 'max:255'],
-                'contact_name' => ['nullable', 'string', 'max:255'],
+                'company' => [Rule::requiredIf($this->input('currentStep') !== null), 'nullable', 'string', 'max:255'],
+                'contact_name' => [Rule::requiredIf($this->input('currentStep') !== null), 'nullable', 'string', 'max:255'],
                 'website_type' => ['nullable', 'array'],
                 'website_goals' => ['nullable', 'array'],
                 'comment' => ['nullable', 'string'],

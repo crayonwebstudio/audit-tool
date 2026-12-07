@@ -26,6 +26,9 @@
                     <div class="d-flex align-items-center flex-grow-0 d-print-none">
                         <div class="form-row flex-nowrap">
                             <div class="col">
+                                <a href="{{ route('reports.create') }}" class="btn btn-primary btn-sm d-flex align-items-center">@include('icons.add', ['class' => 'fill-current width-4 height-4 '.(__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2')]){{ __('Manual audit') }}</a>
+                            </div>
+                            <div class="col">
                                 @if(request()->input('project'))
                                     @include('projects.partials.menu')
                                 @endif
@@ -93,9 +96,19 @@
                                                             </div>
 
                                                             <div class="form-group px-4">
+                                                                <label for="i-result" class="small">{{ __('Manual score') }}</label>
+                                                                <select name="result" id="i-result" class="custom-select custom-select-sm">
+                                                                    <option value="">{{ __('All') }}</option>
+                                                                    @foreach(['perfect' => __('Perfect'), 'great' => __('Great'), 'good' => __('Good'), 'acceptable' => __('Acceptable'), 'needs_improvement' => __('Needs Improvement'), 'fail' => __('Fail')] as $key => $value)
+                                                                        <option value="{{ $key }}" @if(request()->input('result') == $key && request()->input('result') !== null) selected @endif>{{ $value }}</option>
+                                                                    @endforeach
+                                                                </select>
+                                                            </div>
+
+                                                            <div class="form-group px-4">
                                                                 <label for="i-sort-by" class="small">{{ __('Sort by') }}</label>
                                                                 <select name="sort_by" id="i-sort-by" class="custom-select custom-select-sm">
-                                                                    @foreach(['id' => __('Date created'), 'generated_at' => __('Date generated'), 'url' => __('URL'), 'score' => __('Score')] as $key => $value)
+                                                                    @foreach(['id' => __('Date created'), 'generated_at' => __('Date generated'), 'url' => __('URL'), 'score' => __('Score'), 'manual_result' => __('Manual score')] as $key => $value)
                                                                         <option value="{{ $key }}" @if(request()->input('sort_by') == $key) selected @endif>{{ $value }}</option>
                                                                     @endforeach
                                                                 </select>
@@ -234,6 +247,9 @@
                                                                     </div>
                                                                     <div class="col-3 d-none d-lg-flex small text-center px-2">
                                                                         <span class="font-weight-bold">{{ number_format($report->score) }}</span><span class="text-muted">/100</span>
+                                                                        @if($report->manual_result)
+                                                                            <span class="text-muted">&middot; {{ (int) $report->manual_result }}/97 {{ __('manual') }}</span>
+                                                                        @endif
                                                                     </div>
                                                                     <div class="col-12 col-lg-3 d-none d-md-flex align-items-center">
                                                                         @include('reports.partials.badge')
