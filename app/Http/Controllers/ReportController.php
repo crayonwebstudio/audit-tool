@@ -692,6 +692,18 @@ class ReportController extends Controller
 
         $pdf->save('/pdfs/' . $filename, 'public');
         $path = Storage::disk('public')->path('/pdfs/' . $filename);
+        // Dompdf copies each used font into public/fonts as a hashed
+        // .ttf and rewrites its .ufm metrics on every render, and it
+        // does so as whichever user renders the PDF. A render from a
+        // root shell leaves 644 root-owned files behind, and the next
+        // web render (php-fpm user nobody) then 500s on
+        // file_put_contents/fopen with Permission denied. The boot
+        // script only chmods on container start, so make every file
+        // Dompdf touched world-writable here, so the web path can
+        // always rewrite them afterwards.
+        foreach (glob(public_path('fonts') . '/*') as $fontFile) {
+            @chmod($fontFile, 0666);
+        }
         // The public disk has 'throw' => false, so a failed write returns
         // false silently and response()->download() then 500s on the missing
         // file. Fail loudly here instead, with the path, so the cause is
