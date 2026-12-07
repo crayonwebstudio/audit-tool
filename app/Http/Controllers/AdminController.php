@@ -498,6 +498,14 @@ class AdminController extends Controller
                 report($e);
             }
 
+            // Mark the report as entered into the manual flow (see
+            // ReportController::store(): the draft gate in show()
+            // keys off this flag as well as the saved ReportData rows).
+            $decoded = json_decode($report->reportdata ?? '', true) ?: [];
+            $decoded['manual_wizard'] = true;
+            $report->reportdata = json_encode($decoded);
+            $report->save();
+
             // Return success response
             return response()->json([
                 'success' => true,

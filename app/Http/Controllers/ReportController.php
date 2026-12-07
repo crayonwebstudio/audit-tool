@@ -105,15 +105,18 @@ class ReportController extends Controller
         // has manual data once the wizard has saved at least one field.
         $reportdata = ReportData::where('reportid', '=', $id)->get();
         $hasManual = $reportdata->isNotEmpty();
+        $extradata = json_decode($report->reportdata ?? '', true) ?: [];
 
         // Draft-to-published handling: a manual report stays a draft
         // (status 0) until the wizard reaches step 5, which publishes
-        // it (status 1). Draft manual reports are not shown: the owner
-        // or an admin is sent back to the wizard, everyone else gets
-        // a 404, as the old show() did. Automated-only reports (no
-        // manual data at all) stay viewable as in v17, so existing
-        // reports such as id 43 keep working.
-        if ($hasManual && $report->status != 1) {
+        // it (status 1). A report counts as in the manual flow once
+        // the wizard has saved rows or step 1 has marked it (the
+        // manual_wizard flag), so a step-1-only draft is gated too.
+        // Draft manual reports are not shown: the owner or an admin
+        // is sent back to the wizard, everyone else gets a 404, as
+        // the old show() did. Automated-only reports (no manual rows
+        // and no wizard flag, e.g. id 43) stay viewable as in v17.
+        if (($hasManual || !empty($extradata['manual_wizard'])) && $report->status != 1) {
             if (Auth::check() && (Auth::user()->id == $report->user_id || Auth::user()->role == 1)) {
                 return redirect()->route('reports.edit', $report->id);
             }
@@ -122,7 +125,6 @@ class ReportController extends Controller
         }
 
         $sections = $this->buildManualSections($reportdata);
-        $extradata = json_decode($report->reportdata ?? '', true) ?: [];
 
         return view('reports.container', ['view' => 'show', 'report' => $report, 'now' => $now, 'sections' => $sections, 'extradata' => $extradata, 'hasManual' => $hasManual]);
     }
@@ -211,6 +213,14 @@ class ReportController extends Controller
                 report($e);
             }
 
+            // Mark the report as entered into the manual flow, so
+            // show() treats it as a draft even before step 2 has
+            // saved any ReportData rows. Set even when the prefill
+            // fetch failed, so a wizard draft is never public.
+            $decoded = json_decode($report->reportdata ?? '', true) ?: [];
+            $decoded['manual_wizard'] = true;
+            $report->reportdata = json_encode($decoded);
+
             $report->manual_result = 0;
             $report->status = 0;
             $report->save();
@@ -264,6 +274,14 @@ class ReportController extends Controller
             } catch (\Exception $e) {
                 report($e);
             }
+
+            // Mark the report as entered into the manual flow (see
+            // store(): the draft gate in show() keys off this flag as
+            // well as the saved ReportData rows).
+            $decoded = json_decode($report->reportdata ?? '', true) ?: [];
+            $decoded['manual_wizard'] = true;
+            $report->reportdata = json_encode($decoded);
+            $report->save();
 
             // Return success response
             return response()->json([
