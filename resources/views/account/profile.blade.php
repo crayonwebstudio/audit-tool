@@ -263,12 +263,6 @@
                         </div>
                     </div>
 
-                    <div class="col-12 col-lg-4 px-2">
-                        <div class="form-group">
-                            <label for="i-plan-payment-processor">{{ __('Processor') }}</label>
-                            <input type="text" class="form-control" id="i-plan-payment-processor" value="{{ config('payment.processors.' . $user->plan_payment_processor)['name'] ?? __('None') }}" readonly>
-                        </div>
-                    </div>
                 </div>
             @endif
 
@@ -279,25 +273,6 @@
 
 @if(request()->is('admin/*'))
     <div class="row m-n2 pt-3">
-        <div class="col-12 col-md-6 col-lg-4 p-2">
-            <a href="{{ route('admin.payments', ['user_id' => $user->id]) }}" class="text-decoration-none text-dark">
-                <div class="card border-0 shadow-sm h-100">
-                    <div class="card-body d-flex align-items-center text-truncate">
-                        <div class="d-flex position-relative text-primary width-8 height-8 align-items-center justify-content-center flex-shrink-0">
-                            <div class="position-absolute bg-primary opacity-10 top-0 right-0 bottom-0 left-0 border-radius-lg"></div>
-                            @include('icons.credit-card', ['class' => 'fill-current width-4 height-4'])
-                        </div>
-
-                        <span class="font-weight-medium text-decoration-none text-truncate {{ (__('lang_dir') == 'rtl' ? 'ml-3 mr-2' : 'mr-2 ml-3') }}">{{ __('Payments') }}</span>
-
-                        <span class="badge badge-primary">{{ number_format($user->payments->count(), 0, __('.'), __(',')) }}</span>
-
-                        @include((__('lang_dir') == 'rtl' ? 'icons.chevron-left' : 'icons.chevron-right'), ['class' => 'flex-shrink-0 width-3 height-3 fill-current ' . (__('lang_dir') == 'rtl' ? 'mr-auto' : 'ml-auto')])
-                    </div>
-                </div>
-            </a>
-        </div>
-
         <div class="col-12 col-md-6 col-lg-4 p-2">
             <a href="{{ route('admin.reports', ['user_id' => $user->id]) }}" class="text-decoration-none text-dark">
                 <div class="card border-0 shadow-sm h-100">

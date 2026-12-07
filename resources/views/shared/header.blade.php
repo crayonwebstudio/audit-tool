@@ -19,12 +19,6 @@
                             </li>
                         @endif
 
-                        @if(paymentProcessors())
-                            <li class="nav-item">
-                                <a class="nav-link" href="{{ route('pricing') }}" role="button">{{ __('Pricing') }}</a>
-                            </li>
-                        @endif
-
                         <li class="nav-item">
                             <a class="nav-link" href="{{ route('login') }}" role="button">{{ __('Login') }}</a>
                         </li>
@@ -86,7 +80,7 @@
                 @yield('menu')
             </div>
 
-            <a href="{{ route('account.plan') }}" class="text-decoration-none py-2 px-2 my-2 mx-3">
+            <div class="text-decoration-none py-2 px-2 my-2 mx-3">
                 <div class="row no-gutters">
                     <div class="col">
                         <div class="small text-muted">
@@ -98,7 +92,7 @@
                 <div class="progress w-100 my-2 height-1.25">
                     <div class="progress-bar rounded" role="progressbar" style="width: {{ (Auth::user()->active_plan->features->reports == 0 ? 100 : (($reportsCount / Auth::user()->active_plan->features->reports) * 100)) }}%"></div>
                 </div>
-            </a>
+            </div>
 
             <div class="sidebar sidebar-footer">
                 <div class="py-3 {{ (__('lang_dir') == 'rtl' ? 'pr-4 pl-0' : 'pl-4 pr-0') }} d-flex align-items-center" aria-expanded="true">

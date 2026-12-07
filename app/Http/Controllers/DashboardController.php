@@ -27,11 +27,6 @@ class DashboardController extends Controller
             }
         }
 
-        // If the user previously selected a plan
-        if (!empty($request->session()->get('plan_redirect'))) {
-            return redirect()->route('checkout.index', ['id' => $request->session()->get('plan_redirect')['id'], 'interval' => $request->session()->get('plan_redirect')['interval']]);
-        }
-
         $latestReports = Report::where('user_id', $request->user()->id)
             ->orderBy('id', 'desc')
             ->limit(5)

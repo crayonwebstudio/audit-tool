@@ -33,14 +33,6 @@
                         'icon' => 'campaign',
                         'title' => __('Announcements')
                     ],
-                    route('admin.settings', 'payment-processors') => [
-                        'icon' => 'memory',
-                        'title' => __('Payment processors')
-                    ],
-                    route('admin.settings', 'billing-information') => [
-                        'icon' => 'featured-play-list',
-                        'title' => __('Billing information')
-                    ],
                     route('admin.settings', 'legal') => [
                         'icon' => 'assignment',
                         'title' => __('Legal')
@@ -74,22 +66,6 @@
             route('admin.pages') => [
                 'icon' => 'menu-book',
                 'title' => __('Pages')
-            ],
-            route('admin.payments') => [
-                'icon' => 'credit-card',
-                'title' => __('Payments')
-            ],
-            route('admin.plans') => [
-                'icon' => 'package',
-                'title' => __('Plans')
-            ],
-            route('admin.coupons') => [
-                'icon' => 'confirmation-number',
-                'title' => __('Coupons')
-            ],
-            route('admin.tax_rates') => [
-                'icon' => 'price-change',
-                'title' => __('Tax rates')
             ],
             route('admin.reports') => [
                 'icon' => 'list-alt',

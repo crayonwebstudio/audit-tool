@@ -13,7 +13,7 @@
         <a class="dropdown-item text-success d-flex align-items-center" href="#" data-toggle="modal" data-target="#modal" data-action="{{ route('admin.users.restore', $user->id) }}" data-button-class="btn btn-success position-relative" data-title="{{ __('Restore') }}" data-text="{{ __('Are you sure you want to restore :name?', ['name' => $user->name]) }}">@include('icons.settings-backup-restore', ['class' => 'fill-current width-4 height-4 '.(__('lang_dir') == 'rtl' ? 'ml-3' : 'mr-3')]) {{ __('Restore') }}</a>
         <div class="dropdown-divider"></div>
     @else
-        <a class="dropdown-item text-danger d-flex align-items-center" href="#" data-toggle="modal" data-target="#modal" data-action="{{ route('admin.users.disable', $user->id) }}" data-button-class="btn btn-danger position-relative" data-title="{{ __('Disable') }}" data-text="@if(paymentProcessors()){{ __('Disabling this account will cancel any active subscription.') }}@endif" data-sub-text="{{ __('Are you sure you want to disable :name?', ['name' => $user->name]) }}">@include('icons.block', ['class' => 'fill-current width-4 height-4 '.(__('lang_dir') == 'rtl' ? 'ml-3' : 'mr-3')]) {{ __('Disable') }}</a>
+        <a class="dropdown-item text-danger d-flex align-items-center" href="#" data-toggle="modal" data-target="#modal" data-action="{{ route('admin.users.disable', $user->id) }}" data-button-class="btn btn-danger position-relative" data-title="{{ __('Disable') }}" data-text="" data-sub-text="{{ __('Are you sure you want to disable :name?', ['name' => $user->name]) }}">@include('icons.block', ['class' => 'fill-current width-4 height-4 '.(__('lang_dir') == 'rtl' ? 'ml-3' : 'mr-3')]) {{ __('Disable') }}</a>
     @endif
 
 

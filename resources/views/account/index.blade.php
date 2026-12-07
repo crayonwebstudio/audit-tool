@@ -27,20 +27,6 @@
         'route' => route('account.preferences')
     ];
     $settings[] = [
-        'icon' => 'package',
-        'title' => __('Plan'),
-        'description' => __('View your plan details'),
-        'route' => route('account.plan')
-    ];
-    if(paymentProcessors()) {
-        $settings[] = [
-            'icon' => 'credit-card',
-            'title' => __('Payments'),
-            'description' => __('View your payments and invoices'),
-            'route' => route('account.payments')
-        ];
-    }
-    $settings[] = [
         'icon' => 'code',
         'title' => __('API'),
         'description' => __('View and change your developer key'),

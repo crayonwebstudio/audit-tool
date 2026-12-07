@@ -739,24 +739,6 @@
         </div>
     </div>
 
-    @if(paymentProcessors())
-        <div class="bg-base-1">
-            <div class="container py-5 py-md-7 position-relative z-1">
-                <div class="text-center">
-                    <h2 class="h2 mb-3 font-weight-bold text-center">{{ __('Pricing') }}</h2>
-                    <div class="m-auto">
-                        <p class="text-muted font-weight-normal font-size-lg mb-0">{{ __('Simple pricing plans for everyone and every budget.') }}</p>
-                    </div>
-                </div>
-
-                @include('shared.pricing')
-
-                <div class="d-flex justify-content-center">
-                    <a href="{{ route('pricing') }}" class="btn btn-outline-primary py-2 mt-5">{{ __('Learn more') }}<span class="sr-only"> {{ mb_strtolower(__('Pricing')) }}</span></a>
-                </div>
-            </div>
-        </div>
-    @else
         <div class="bg-base-1">
             <div class="container position-relative text-center py-5 py-md-7 d-flex flex-column z-1">
                 <div class="flex-grow-1">

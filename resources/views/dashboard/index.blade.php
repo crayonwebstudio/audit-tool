@@ -16,20 +16,7 @@
                             <h4 class="font-weight-medium mb-0">{{ Auth::user()->name }}</h4>
 
                             <div class="d-flex flex-wrap">
-                                @if(paymentProcessors())
-                                    <div class="d-inline-block mt-2 {{ (__('lang_dir') == 'rtl' ? 'ml-4' : 'mr-4') }}">
-                                        <div class="d-flex">
-                                            <div class="d-inline-flex align-items-center">
-                                                @include('icons.package', ['class' => 'text-muted fill-current width-4 height-4'])
-                                            </div>
-
-                                            <div class="d-inline-block {{ (__('lang_dir') == 'rtl' ? 'mr-2' : 'ml-2') }}">
-                                                <a href="{{ route('account.plan') }}" class="text-dark text-decoration-none">{{ Auth::user()->active_plan->name }}</a>
-                                            </div>
-                                        </div>
-                                    </div>
-                                @else
-                                    <div class="d-inline-block mt-2 {{ (__('lang_dir') == 'rtl' ? 'ml-4' : 'mr-4') }}">
+                                        <div class="d-inline-block mt-2 {{ (__('lang_dir') == 'rtl' ? 'ml-4' : 'mr-4') }}">
                                         <div class="d-flex">
                                             <div class="d-inline-flex align-items-center">
                                                 @include('icons.email', ['class' => 'text-muted fill-current width-4 height-4'])
@@ -40,7 +27,6 @@
                                             </div>
                                         </div>
                                     </div>
-                                @endif
                             </div>
                         </div>
                     </div>
@@ -48,16 +34,6 @@
 
                 <div class="col-12 col-md-auto d-md-flex align-items-center p-2">
                     <div class="row m-n2">
-                        @if(paymentProcessors())
-                            <div class="col-12 col-md-auto d-flex align-items-center p-2">
-                                @if(Auth::user()->planIsDefault())
-                                    <a href="{{ route('pricing') }}" class="btn btn-outline-primary btn-block d-flex justify-content-center align-items-center">@include('icons.unarchive', ['class' => 'width-4 height-4 fill-current '.(__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2')]){{ __('Upgrade') }}</a>
-                                @else
-                                    <a href="{{ route('pricing') }}" class="btn btn-outline-primary btn-block d-flex justify-content-center align-items-center">@include('icons.package', ['class' => 'width-4 height-4 fill-current '.(__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2')]){{ __('Plans') }}</a>
-                                @endif
-                            </div>
-                        @endif
-
                         <div class="col-12 col-md-auto d-flex align-items-center p-2">
                             <a href="{{ route('reports') }}" class="btn btn-primary btn-block d-flex justify-content-center align-items-center">@include('icons.add', ['class' => 'width-4 height-4 fill-current '.(__('lang_dir') == 'rtl' ? 'ml-2' : 'mr-2')]){{ __('New report') }}</a>
                         </div>

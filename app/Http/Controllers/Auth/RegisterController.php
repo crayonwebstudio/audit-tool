@@ -69,11 +69,6 @@ class RegisterController extends Controller
      */
     public function showRegistrationForm(Request $request)
     {
-        // If the request comes from the Home or Pricing page, and the user has selected a plan
-        if (($request->server('HTTP_REFERER') == route('pricing') || $request->server('HTTP_REFERER') == route('home').'/') && $request->input('plan') > 1) {
-            $request->session()->put('plan_redirect', ['id' => $request->input('plan'), 'interval' => $request->input('interval')]);
-        }
-
         // If the registration is enabled
         if (config('settings.registration')) {
             return view('auth.register');

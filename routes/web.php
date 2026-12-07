@@ -215,15 +215,6 @@ Route::prefix('account')->middleware('verified')->group(function () {
     Route::get('/preferences', 'AccountController@preferences')->name('account.preferences');
     Route::post('/preferences', 'AccountController@updatePreferences');
 
-    Route::get('/plan', 'AccountController@plan')->name('account.plan');
-    Route::post('/plan', 'AccountController@updatePlan')->middleware('payment');
-
-    Route::get('/payments', 'AccountController@indexPayments')->middleware('payment')->name('account.payments');
-    Route::get('/payments/{id}/edit', 'AccountController@editPayment')->middleware('payment')->name('account.payments.edit');
-    Route::post('/payments/{id}/cancel', 'AccountController@cancelPayment')->name('account.payments.cancel');
-
-    Route::get('/invoices/{id}', 'AccountController@showInvoice')->middleware('payment')->name('account.invoices.show');
-
     Route::get('/api', 'AccountController@api')->name('account.api');
     Route::post('/api', 'AccountController@updateApi');
 
@@ -259,37 +250,6 @@ Route::prefix('admin')->middleware(['admin', 'license'])->group(function () {
     Route::post('/pages/{id}/edit', 'AdminController@updatePage');
     Route::post('/pages/{id}/destroy', 'AdminController@destroyPage')->name('admin.pages.destroy');
 
-    Route::get('/payments', 'AdminController@indexPayments')->name('admin.payments');
-    Route::get('/payments/{id}/edit', 'AdminController@editPayment')->name('admin.payments.edit');
-    Route::post('/payments/{id}/approve', 'AdminController@approvePayment')->name('admin.payments.approve');
-    Route::post('/payments/{id}/cancel', 'AdminController@cancelPayment')->name('admin.payments.cancel');
-
-    Route::get('/invoices/{id}', 'AdminController@showInvoice')->name('admin.invoices.show');
-
-    Route::get('/plans', 'AdminController@indexPlans')->name('admin.plans');
-    Route::get('/plans/new', 'AdminController@createPlan')->name('admin.plans.new');
-    Route::get('/plans/{id}/edit', 'AdminController@editPlan')->name('admin.plans.edit');
-    Route::post('/plans/new', 'AdminController@storePlan');
-    Route::post('/plans/{id}/edit', 'AdminController@updatePlan');
-    Route::post('/plans/{id}/disable', 'AdminController@disablePlan')->name('admin.plans.disable');
-    Route::post('/plans/{id}/restore', 'AdminController@restorePlan')->name('admin.plans.restore');
-
-    Route::get('/coupons', 'AdminController@indexCoupons')->name('admin.coupons');
-    Route::get('/coupons/new', 'AdminController@createCoupon')->name('admin.coupons.new');
-    Route::get('/coupons/{id}/edit', 'AdminController@editCoupon')->name('admin.coupons.edit');
-    Route::post('/coupons/new', 'AdminController@storeCoupon');
-    Route::post('/coupons/{id}/edit', 'AdminController@updateCoupon');
-    Route::post('/coupons/{id}/disable', 'AdminController@disableCoupon')->name('admin.coupons.disable');
-    Route::post('/coupons/{id}/restore', 'AdminController@restoreCoupon')->name('admin.coupons.restore');
-
-    Route::get('/tax-rates', 'AdminController@indexTaxRates')->name('admin.tax_rates');
-    Route::get('/tax-rates/new', 'AdminController@createTaxRate')->name('admin.tax_rates.new');
-    Route::get('/tax-rates/{id}/edit', 'AdminController@editTaxRate')->name('admin.tax_rates.edit');
-    Route::post('/tax-rates/new', 'AdminController@storeTaxRate');
-    Route::post('/tax-rates/{id}/edit', 'AdminController@updateTaxRate');
-    Route::post('/tax-rates/{id}/disable', 'AdminController@disableTaxRate')->name('admin.tax_rates.disable');
-    Route::post('/tax-rates/{id}/restore', 'AdminController@restoreTaxRate')->name('admin.tax_rates.restore');
-
     Route::get('/reports', 'AdminController@indexReports')->name('admin.reports');
     Route::get('/reports/{id}/edit', 'AdminController@editReport')->name('admin.reports.edit');
     Route::post('/reports/{id}/edit', 'AdminController@updateReport');
@@ -298,33 +258,8 @@ Route::prefix('admin')->middleware(['admin', 'license'])->group(function () {
     Route::get('/verify-user/{token}', 'AdminController@verifyUser')->name('admin.verify.user');
 });
 
-// Pricing routes
-Route::prefix('pricing')->middleware('payment')->group(function () {
-    Route::get('/', 'PricingController@index')->name('pricing');
-});
-
-// Checkout routes
-Route::prefix('checkout')->middleware(['verified', 'payment'])->group(function () {
-    Route::get('/cancelled', 'CheckoutController@cancelled')->name('checkout.cancelled');
-    Route::get('/pending', 'CheckoutController@pending')->name('checkout.pending');
-    Route::get('/complete', 'CheckoutController@complete')->name('checkout.complete');
-
-    Route::get('/{id}', 'CheckoutController@index')->name('checkout.index');
-    Route::post('/{id}', 'CheckoutController@process');
-});
-
 // Cronjob routes
 Route::get('/cronjob', 'CronjobController@index')->name('cronjob');
-
-// Webhook routes
-Route::post('webhooks/paypal', 'WebhookController@paypal')->name('webhooks.paypal');
-Route::post('webhooks/stripe', 'WebhookController@stripe')->name('webhooks.stripe');
-Route::post('webhooks/mollie', 'WebhookController@mollie')->name('webhooks.mollie');
-Route::post('webhooks/paddle', 'WebhookController@paddle')->name('webhooks.paddle');
-Route::post('webhooks/razorpay', 'WebhookController@razorpay')->name('webhooks.razorpay');
-Route::post('webhooks/paystack', 'WebhookController@paystack')->name('webhooks.paystack');
-Route::post('webhooks/cryptocom', 'WebhookController@cryptocom')->name('webhooks.cryptocom');
-Route::post('webhooks/coinbase', 'WebhookController@coinbase')->name('webhooks.coinbase');
 
 // Developer routes
 Route::prefix('/developers')->group(function () {

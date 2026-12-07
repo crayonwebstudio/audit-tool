@@ -71,7 +71,6 @@ class Kernel extends HttpKernel
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
 
         'admin' => \App\Http\Middleware\AdminMiddleware::class,
-        'payment' => \App\Http\Middleware\VerifyPaymentEnabledMiddleware::class,
         'license' => \App\Http\Middleware\LicenseMiddleware::class,
         'install' => \App\Http\Middleware\InstallMiddleware::class,
         'api.guard' => \App\Http\Middleware\ApiGuardMiddleware::class,
