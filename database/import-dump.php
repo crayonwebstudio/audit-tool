@@ -188,9 +188,15 @@ foreach ($stmts as $s) {
     if ($s === '') {
         continue;
     }
-    // Skip statements that are entirely a comment block (mysqldump
-    // conditional comments /*!...*/, e.g. DISABLE KEYS and SET lines).
-    if (str_starts_with($s, '/*') && str_ends_with($s, '*/')) {
+    // Skip statements that contain no real SQL (only comments). NOTE: do NOT
+    // skip mysqldump conditional comments /*!...*/: MySQL executes those,
+    // and the dump relies on them (the header SETs @OLD_TIME_ZONE etc. that
+    // the footer restores). Skipping them made the footer SET TIME_ZONE fail
+    // with "can't be set to the value of 'NULL'".
+    $code = preg_replace('/--[^\n]*\n/', '', $s);
+    $code = preg_replace('/#[^\n]*\n/', '', $code);
+    $code = preg_replace('/\/\*.*?\*\//s', '', $code);
+    if (trim($code) === '') {
         continue;
     }
     $pdo->exec($s);
